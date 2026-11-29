@@ -132,7 +132,7 @@
   .tabs button { flex: 1; padding: 10px 6px; font-size: 14px; background: transparent; border: 1px solid var(--line); border-radius: 999px; color: var(--mut); }
   .tabs button.on { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
   .tabs .x { flex: none; width: 40px; border: 0; font-size: 18px; }
-  .hbody { overflow-y: auto; padding: 0 16px 18px; font-size: 14.5px; line-height: 1.5; }
+  .hbody { overflow-y: auto; overflow-x: hidden; padding: 0 16px 18px; font-size: 14.5px; line-height: 1.5; }
   .hbody h3 { font-family: var(--display); font-size: 17px; margin: 18px 0 6px; color: var(--gold); }
   .hbody p, .hbody ul { margin: 6px 0; } .hbody ul { padding-left: 18px; } .hbody li { margin: 3px 0; }
   .hand { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
@@ -917,8 +917,8 @@ $("bLeave").onclick = async () => {
   $("handsList").innerHTML = H.map(([n, d, cs, k], i) => `<div class="hand"><div class="rk">${i + 1}</div><div class="info"><b>${n}</b><span class="d">${d}</span>
     <div class="cards">${cs.split(" ").map((c, j) => card(c, j >= k)).join("")}</div></div></div>`).join("");
   const RK = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
-  $("ladder").innerHTML = RK.map((r, i) => { const w = 17 + i * 1.6, n = "♠♥♣♦"[i % 4];
-    return `<span class="pc ${red(n) ? "r" : ""}" style="width:${w.toFixed(1)}px;height:${(w * 1.45).toFixed(1)}px;font-size:${(9 + i * .75).toFixed(1)}px;border-radius:4px"><span>${r}<br>${n}</span></span>`; }).join("");
+  $("ladder").innerHTML = RK.map((r, i) => { const w = 13 + i * 1.3, n = "♠♥♣♦"[i % 4];
+    return `<span class="pc ${red(n) ? "r" : ""}" style="width:${w.toFixed(1)}px;height:${(w * 1.45).toFixed(1)}px;font-size:${(8 + i * .7).toFixed(1)}px;border-radius:4px"><span>${r}<br>${n}</span></span>`; }).join("");
   const show = t => { for (const b of document.querySelectorAll("#helpDlg [data-tab]")) b.classList.toggle("on", b.dataset.tab === t);
     $("tab-regras").hidden = t !== "regras"; $("tab-maos").hidden = t !== "maos"; };
   $("helpBtn").onclick = () => {
