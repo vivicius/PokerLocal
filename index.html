@@ -100,6 +100,9 @@
   #raiseBox { margin-top: 10px; padding: 12px; border-radius: 12px; background: rgba(0,0,0,.25); }
   #raiseVal { font-family: var(--display); font-size: 36px; font-weight: 700; text-align: center; color: var(--gold); cursor: pointer; }
   input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--gold); height: 30px; }
+  .stepper { display: flex; align-items: center; gap: 5px; }
+  .stepper input { flex: 1; min-width: 0; }
+  .stepper button { padding: 8px 0; width: 38px; flex: none; font-size: 14px; border-radius: 999px; background: #1b5e45; }
   .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
   .quick button { padding: 9px 0; font-size: 13px; border-radius: 999px; background: #1b5e45; }
 
@@ -216,7 +219,7 @@ const FIREBASE_CONFIG = {
       <div id="raiseBox" hidden>
         <div class="mut" id="raiseLbl" style="text-align:center">Aumentar para</div>
         <div id="raiseVal" class="num" title="Toque para digitar">0</div>
-        <input type="range" id="raiseRange" step="1">
+        <div class="stepper"><button data-s="-5">−5</button><button data-s="-1">−1</button><input type="range" id="raiseRange" step="1"><button data-s="1">+1</button><button data-s="5">+5</button></div>
         <div class="quick">
           <button data-q="min">Mín</button><button data-q="half">½ pote</button><button data-q="pot">Pote</button><button data-q="all">All-in</button>
         </div>
@@ -844,6 +847,7 @@ $("bFold").onclick = async () => {
 $("bCall").onclick = () => act({ type: $("bCall").dataset.t });
 $("bRaise").onclick = () => { raiseOpen = !raiseOpen; raiseAmt = 0; render(); };
 $("raiseRange").oninput = e => { raiseAmt = Number(e.target.value); render(); };
+document.querySelector(".stepper").onclick = e => { const d = Number(e.target.dataset.s); if (!d) return; const r = $("raiseRange"); raiseAmt = Number(r.value) + d; render(); };
 $("raiseVal").onclick = async () => {
   const v = parseInt(await ask("Valor total da sua aposta nessa rodada:", { input: true, value: raiseAmt }), 10);
   if (Number.isFinite(v)) { raiseAmt = v; render(); }
