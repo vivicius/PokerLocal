@@ -105,8 +105,6 @@
   .stepper button { padding: 13px 0; font-size: 18px; font-family: var(--display); border-radius: 12px;
     background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.55); color: #8ff0bb; }
   .stepper button[data-s^="-"] { background: rgba(229,72,77,.14); border-color: rgba(229,72,77,.55); color: #ff9a9d; }
-  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
-  .quick button { padding: 9px 0; font-size: 13px; border-radius: 999px; background: #1b5e45; }
 
   /* dealer */
   #dealer { border-color: #3b7f62; }
@@ -221,10 +219,7 @@ const FIREBASE_CONFIG = {
       <div id="raiseBox" hidden>
         <div class="mut" id="raiseLbl" style="text-align:center">Aumentar para</div>
         <div id="raiseVal" class="num" title="Toque para digitar">0</div>
-        <div class="stepper"><div class="sbtns"><button data-s="-5">−5</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="5">+5</button></div><input type="range" id="raiseRange" step="1"></div>
-        <div class="quick">
-          <button data-q="min">Mín</button><button data-q="half">½ pote</button><button data-q="pot">Pote</button><button data-q="all">All-in</button>
-        </div>
+        <div class="stepper"><div class="sbtns"><button data-s="-5">−5</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="5">+5</button></div><input type="range" id="raiseRange" step="1" style="margin-bottom:8px"></div>
         <button class="gold" id="bRaiseOk" style="width:100%">Confirmar</button>
       </div>
     </div>
@@ -853,13 +848,6 @@ document.querySelector(".stepper").onclick = e => { const d = Number(e.target.da
 $("raiseVal").onclick = async () => {
   const v = parseInt(await ask("Valor total da sua aposta nessa rodada:", { input: true, value: raiseAmt }), 10);
   if (Number.isFinite(v)) { raiseAmt = v; render(); }
-};
-document.querySelector(".quick").onclick = e => {
-  const q = e.target.dataset.q; if (!q) return;
-  const me = seatOf(myId), toCall = S.currentBet - me.bet, pot = potTotal(S);
-  raiseAmt = q === "min" ? 0 : q === "all" ? me.bet + me.stack
-    : S.currentBet + Math.round((pot + toCall) * (q === "half" ? .5 : 1));
-  render();
 };
 $("bRaiseOk").onclick = async () => {
   const me = seatOf(myId);
