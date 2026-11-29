@@ -102,7 +102,9 @@
   input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--gold); height: 30px; }
   .sbtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 2px; }
   .stepper input { width: 100%; }
-  .stepper button { padding: 9px 0; font-size: 14px; border-radius: 999px; background: #1b5e45; }
+  .stepper button { padding: 13px 0; font-size: 18px; font-family: var(--display); border-radius: 12px;
+    background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.55); color: #8ff0bb; }
+  .stepper button[data-s^="-"] { background: rgba(229,72,77,.14); border-color: rgba(229,72,77,.55); color: #ff9a9d; }
   .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
   .quick button { padding: 9px 0; font-size: 13px; border-radius: 999px; background: #1b5e45; }
 
