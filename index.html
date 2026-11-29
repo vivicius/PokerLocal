@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b3324">
 <title>Poker Fichas</title>
 <meta property="og:title" content="Poker Fichas">
-<meta property="og:description" content="Entra na sala com o código e joga sem fichas físicas">
+<meta property="og:description" content="Entra na mesa e joga sem fichas físicas">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
@@ -45,11 +45,11 @@
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
   /* lobby */
+  #createBox[hidden] { display: none !important; }
   #lobby { padding-top: 8vh; }
   .logo { font-family: var(--display); font-size: 42px; font-weight: 700; text-align: center; letter-spacing: -.02em; }
   .logo span { color: var(--gold); }
   .tag { text-align: center; color: var(--mut); margin-top: 2px; }
-  #codeIn { text-transform: uppercase; text-align: center; font-family: var(--display); font-size: 28px; letter-spacing: .3em; }
   .field { display: grid; gap: 6px; }
   .field > span { font-size: 13px; color: var(--mut); }
 
@@ -166,30 +166,26 @@ const FIREBASE_CONFIG = {
   <div class="tag">Sem fichas na mesa. Cada um no seu celular.</div>
 
   <div class="card" style="margin-top:28px;display:grid;gap:12px">
+    <div id="lobbyMsg" class="mut" style="text-align:center">Procurando a mesa…</div>
     <label class="field"><span>Seu nome</span><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Ex.: Vini"></label>
-    <label class="field"><span>Código da sala</span><input id="codeIn" maxlength="4" autocomplete="off" placeholder="ABCD"></label>
-    <button class="gold" id="bJoin">Entrar na sala</button>
-  </div>
-
-  <details class="card" id="createBox">
-    <summary style="font-size:15px;color:var(--txt);font-weight:700">Criar sala nova (você vira o dealer)</summary>
-    <div style="display:grid;gap:10px;margin-top:10px">
+    <button class="gold" id="bJoin" hidden>Entrar na mesa</button>
+    <div id="createBox" hidden style="display:grid;gap:10px">
       <div class="grid3">
-        <label class="field"><span>Fichas iniciais</span><input id="cStart" type="number" inputmode="numeric" value="1000"></label>
+        <label class="field"><span>Fichas iniciais</span><input id="cStart" type="number" inputmode="numeric" value="200"></label>
         <label class="field"><span>Small blind</span><input id="cSb" type="number" inputmode="numeric" value="5"></label>
         <label class="field"><span>Big blind</span><input id="cBb" type="number" inputmode="numeric" value="10"></label>
       </div>
       <label class="ck"><input type="checkbox" id="cPlay" checked> Eu também jogo</label>
-      <button class="gold" id="bCreate">Criar sala</button>
+      <button class="gold" id="bCreate">Criar mesa (você vira o dealer)</button>
     </div>
-  </details>
+  </div>
 </main>
 
 <!-- ================= SALA ================= -->
 <main id="room" hidden>
   <div id="top">
     <span class="dot" id="conn"></span>
-    <span>Sala <b id="roomCode"></b></span>
+    <span><b>Mesa</b></span>
     <button id="share">Convidar</button>
   </div>
 
@@ -256,7 +252,7 @@ const FIREBASE_CONFIG = {
     <div id="log"></div>
   </section>
 
-  <button class="ghost" id="bLeave" style="width:100%;margin-top:12px">Sair da sala</button>
+  <button class="ghost" id="bLeave" style="width:100%;margin-top:12px">Sair da mesa</button>
 </main>
 
 <dialog id="askDlg">
@@ -460,7 +456,7 @@ function apply(s, a) {
     const name = String(a.name || "").trim().slice(0, 16);
     if (!name) throw "Coloca seu nome";
     const mine = s.seats.find(p => p.id === by);
-    if (s.seats.some(p => p.id !== by && p.name.toLowerCase() === name.toLowerCase())) throw "Já tem alguém com esse nome na sala";
+    if (s.seats.some(p => p.id !== by && p.name.toLowerCase() === name.toLowerCase())) throw "Já tem alguém com esse nome na mesa";
     if (mine) { if (mine.name !== name) { log(`${mine.name} agora é ${name}`); mine.name = name; } mine.gone = false; return s; }
     s.seats.push({ ...SEAT, id: by, name, stack: s.cfg.start });
     log(`${name} entrou com ${fmt(s.cfg.start)}${s.phase !== "idle" ? " (joga a partir da próxima mão)" : ""}`);
@@ -579,8 +575,8 @@ function apply(s, a) {
       if (s.phase !== "idle" && p.inHand) {
         p.gone = true;
         if (!p.folded) { p.folded = true; p.last = "Saiu"; if (s.toAct === p.id) afterAction(p); else if (s.phase !== "showdown") afterAction(null); }
-        log(`${p.name} saiu da sala`);
-      } else { s.seats = s.seats.filter(q => q !== p); log(`${p.name} saiu da sala (${fmt(p.stack)} fichas)`); }
+        log(`${p.name} saiu da mesa`);
+      } else { s.seats = s.seats.filter(q => q !== p); log(`${p.name} saiu da mesa (${fmt(p.stack)} fichas)`); }
       break;
     }
     default: throw "Ação desconhecida";
@@ -594,6 +590,7 @@ function apply(s, a) {
 // ================================================================
 let db = null;
 try { db = firebase.initializeApp(FIREBASE_CONFIG).database(); } catch (e) { console.error(e); }
+const MESA = "MESA";
 let room = null, ref = null, S = null, online = {}, loaded = false, wasMyTurn = false;
 let raiseOpen = false, raiseAmt = 0, picks = {};
 
@@ -605,7 +602,7 @@ async function act(a) {
     const r = await ref.transaction(cur => {
       err = null;
       const s = norm(cur);
-      if (!s) { err = "Essa sala não existe mais"; return null; }
+      if (!s) { err = "A mesa foi encerrada"; return null; }
       try { return apply(s, a); } catch (e) { err = typeof e === "string" ? e : (console.error(e), "Erro"); return; }
     }, undefined, false);
     if (!r.committed || !r.snapshot.exists()) { toast(err || "Não deu, tenta de novo"); return false; }
@@ -617,12 +614,11 @@ async function act(a) {
 function enterRoom(code) {
   if (ref) ref.off();
   room = code; loaded = false; S = null; raiseOpen = false; picks = {};
-  history.replaceState(null, "", "#" + code);
-  $("lobby").hidden = true; $("room").hidden = false; $("roomCode").textContent = code;
+  $("lobby").hidden = true; $("room").hidden = false;
   ref = db.ref(`mesas/${code}/jogo`); let loadedOnce = false;
   ref.on("value", snap => {
     S = norm(snap.val()); loaded = true;
-    if (!S) { toast(loadedOnce ? "O dealer encerrou a sala" : "Sala não encontrada"); return leaveRoom(); }
+    if (!S) { toast(loadedOnce ? "O dealer encerrou a mesa" : "A mesa foi encerrada"); return leaveRoom(); }
     loadedOnce = true;
     render();
   }, e => { console.error(e); toast("Sem permissão no Firebase"); });
@@ -634,7 +630,6 @@ function leaveRoom() {
   if (ref) ref.off();
   if (room) { db.ref(`mesas/${room}/online`).off(); db.ref(`mesas/${room}/online/${myId}`).remove(); }
   ref = null; room = null; S = null;
-  history.replaceState(null, "", location.pathname);
   $("room").hidden = true; $("lobby").hidden = false;
 }
 if (db) db.ref(".info/connected").on("value", s => $("conn").classList.toggle("on", !!s.val()));
@@ -643,7 +638,14 @@ if (db) db.ref(".info/connected").on("value", s => $("conn").classList.toggle("o
 //  lobby
 // ================================================================
 $("nameIn").value = store.get("pokerName") || "";
-$("codeIn").addEventListener("input", e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""));
+
+// a tela inicial mostra "entrar" se já tem mesa rolando, ou "criar" se não tem
+let mesaExiste = null;
+function lobbyMode(exists) {
+  mesaExiste = exists;
+  $("lobbyMsg").textContent = exists ? "Tem uma mesa rolando! Coloca seu nome e entra." : "Nenhuma mesa aberta. Cria uma e chama a galera.";
+  $("bJoin").hidden = !exists; $("createBox").hidden = exists;
+}
 
 async function joinRoom(code, name) {
   const r = db.ref(`mesas/${code}/jogo`);
@@ -652,7 +654,7 @@ async function joinRoom(code, name) {
     err = null;
     const s = norm(cur);
     // sem cache local o 1º palpite vem null: devolver null força o servidor a rodar de novo com o valor real
-    if (!s) { err = "Sala não encontrada — confere o código"; return null; }
+    if (!s) { err = "A mesa foi encerrada"; return null; }
     try { return apply(s, { type: "join", name, by: myId }); } catch (e) { err = String(e); return; }
   }, undefined, false).catch(() => ({ committed: false }));
   if (!res.committed || !res.snapshot.exists()) { toast(err || "Não consegui entrar"); return false; }
@@ -660,13 +662,12 @@ async function joinRoom(code, name) {
 }
 
 $("bJoin").onclick = async () => {
-  const name = $("nameIn").value.trim(), code = $("codeIn").value.trim();
-  if (!name) return toast("Coloca seu nome");
-  if (code.length !== 4) return toast("O código tem 4 letras");
+  const name = $("nameIn").value.trim();
+  if (!name) { $("nameIn").focus(); return toast("Coloca seu nome"); }
   store.set("pokerName", name);
-  $("bJoin").disabled = true; await joinRoom(code, name); $("bJoin").disabled = false;
+  $("bJoin").disabled = true; await joinRoom(MESA, name); $("bJoin").disabled = false;
 };
-$("codeIn").onkeydown = e => { if (e.key === "Enter") $("bJoin").click(); };
+$("nameIn").onkeydown = e => { if (e.key === "Enter") (mesaExiste ? $("bJoin") : $("bCreate")).click(); };
 
 $("bCreate").onclick = async () => {
   const name = $("nameIn").value.trim(), plays = $("cPlay").checked;
@@ -674,22 +675,15 @@ $("bCreate").onclick = async () => {
   const start = parseInt($("cStart").value, 10), sb = parseInt($("cSb").value, 10), bb = parseInt($("cBb").value, 10);
   if (!(start > 0 && sb >= 0 && bb > 0 && sb <= bb)) return toast("Confere fichas e blinds");
   if (name) store.set("pokerName", name);
-  // apaga salas antigas que eu criei e esqueci abertas
-  for (const old of JSON.parse(store.get("pokerRooms") || "[]")) {
-    const snap = await db.ref(`mesas/${old}/jogo/hostId`).get().catch(() => null);
-    if (snap && snap.val() === myId) db.ref(`mesas/${old}`).remove().catch(() => {});
-  }
-  store.set("pokerRooms", "[]");
-  const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-  for (let tries = 0; tries < 5; tries++) {
-    const code = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join("");
-    const s = { hostId: myId, cfg: { start, sb, bb }, seats: [], phase: "idle", hand: 0, log: [], undo: [] };
-    s.log = [{ t: new Date().toTimeString().slice(0, 5), m: `Sala criada · blinds ${fmt(sb)}/${fmt(bb)} · ${fmt(start)} fichas cada` }];
-    if (plays) s.seats.push({ ...SEAT, id: myId, name, stack: start });
-    const res = await db.ref(`mesas/${code}/jogo`).transaction(cur => cur ? undefined : s, undefined, false).catch(() => null);
-    if (res && res.committed) { store.set("pokerRooms", JSON.stringify([code])); enterRoom(code); return; }
-  }
-  toast("Não consegui criar a sala, tenta de novo");
+  const s = { hostId: myId, cfg: { start, sb, bb }, seats: [], phase: "idle", hand: 0, log: [], undo: [] };
+  s.log = [{ t: new Date().toTimeString().slice(0, 5), m: `Mesa criada · blinds ${fmt(sb)}/${fmt(bb)} · ${fmt(start)} fichas cada` }];
+  if (plays) s.seats.push({ ...SEAT, id: myId, name, stack: start });
+  $("bCreate").disabled = true;
+  const res = await db.ref(`mesas/${MESA}/jogo`).transaction(cur => cur ? undefined : s, undefined, false).catch(() => null);
+  $("bCreate").disabled = false;
+  if (res && res.committed) return enterRoom(MESA);
+  if (res && res.snapshot.exists()) { lobbyMode(true); return toast("Alguém acabou de criar a mesa — é só entrar"); }
+  toast("Não consegui criar a mesa, tenta de novo");
 };
 
 // ================================================================
@@ -700,7 +694,7 @@ const seatOf = id => S && S.seats.find(p => p.id === id);
 function render() {
   if (!S || !room) return;
   const me = seatOf(myId), isHost = S.hostId === myId;
-  $("bLeave").textContent = isHost ? "Encerrar sala" : "Sair da sala";
+  $("bLeave").textContent = isHost ? "Encerrar mesa" : "Sair da mesa";
   const live = STREETS.includes(S.phase);
   const pot = potTotal(S);
 
@@ -730,7 +724,7 @@ function render() {
     if (myTurn) st = `<span class="yourturn">Sua vez!</span><br>` + (toCall > 0 ? `Pra continuar: pagar <b>${fmt(toCall)}</b>`
       : bbOption ? `Você já pagou o big blind (<b>${fmt(me.bet)}</b>) e ninguém aumentou: pode dar check ou aumentar`
       : "Ninguém apostou ainda: pode dar check ou apostar");
-    else if (me.gone) st = "Você saiu da sala";
+    else if (me.gone) st = "Você saiu da mesa";
     else if (S.phase === "idle") st = me.stack === 0 ? "Sem fichas — pede rebuy pro dealer" : "Esperando o dealer começar a mão";
     else if (!me.inHand) st = "Você entra na próxima mão";
     else if (me.folded) st = "Você largou essa mão";
@@ -872,27 +866,27 @@ $("adm").onclick = async e => {
   const a = e.target.dataset.a; if (!a) return;
   const id = e.target.closest(".adm").dataset.id, p = seatOf(id);
   if (a === "up" || a === "down") return act({ type: "move", id, dir: a === "up" ? -1 : 1 });
-  if (a === "rm") { if (await ask(`Tirar ${p.name} da sala?`)) act({ type: "leave", id }); return; }
+  if (a === "rm") { if (await ask(`Tirar ${p.name} da mesa?`)) act({ type: "leave", id }); return; }
   const v = parseInt(await ask(a === "plus" ? `Quantas fichas dar pra ${p.name}? (rebuy)` : `Quantas fichas tirar de ${p.name}?`, { input: true }), 10);
   if (v > 0) act({ type: "adjust", id, delta: a === "plus" ? v : -v });
 };
 
 // ---------- geral ----------
 $("share").onclick = async () => {
-  const url = location.origin + location.pathname + "#" + room;
-  const text = `Bora de poker! Entra na sala ${room}:`;
+  const url = location.origin + location.pathname;
+  const text = "Bora de poker! Entra na mesa:";
   if (navigator.share) { try { await navigator.share({ title: "Poker Fichas", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Link copiado!", true); } catch { ask(url); }
 };
 $("bLeave").onclick = async () => {
   const me = seatOf(myId);
   if (S.hostId === myId) {
-    if (!(await ask("Encerrar a sala? Ela some pra todo mundo e as fichas são zeradas."))) return;
+    if (!(await ask("Encerrar a mesa? Ela some pra todo mundo e as fichas são zeradas."))) return;
     const code = room; leaveRoom();
-    await db.ref(`mesas/${code}`).remove().catch(() => toast("Não consegui apagar a sala"));
-    store.set("pokerRooms", "[]"); return;
+    await db.ref(`mesas/${code}`).remove().catch(() => toast("Não consegui apagar a mesa"));
+    return;
   }
-  if (me && !(await ask("Sair da sala? Suas fichas somem da mesa."))) return;
+  if (me && !(await ask("Sair da mesa? Suas fichas somem."))) return;
   if (me && S.hostId !== myId) await act({ type: "leave", id: myId });
   leaveRoom();
 };
@@ -933,19 +927,14 @@ $("bLeave").onclick = async () => {
 // ---------- início ----------
 (async function boot() {
   if (!db) { $("lobby").hidden = false; return toast("Firebase não carregou"); }
-  const code = location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
-  if (code.length === 4) {
-    $("codeIn").value = code;
-    // já estou nessa sala (voltei/recarreguei)? entra direto
-    const snap = await db.ref(`mesas/${code}/jogo`).get().catch(() => null);
-    const s = norm(snap && snap.val());
-    if (s && (s.hostId === myId || s.seats.some(p => p.id === myId && !p.gone))) return enterRoom(code);
-    $("lobby").hidden = false;
-    if (!s) toast("Sala não encontrada");
-    $("nameIn").value ? $("bJoin").focus() : $("nameIn").focus();
-    return;
-  }
-  $("lobby").hidden = false;
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  // já estou na mesa (voltei/recarreguei)? entra direto
+  const snap = await db.ref(`mesas/${MESA}/jogo`).get().catch(() => null);
+  const s = norm(snap && snap.val());
+  if (s && (s.hostId === myId || s.seats.some(p => p.id === myId && !p.gone))) enterRoom(MESA);
+  else $("lobby").hidden = false;
+  db.ref(`mesas/${MESA}/jogo/hostId`).on("value", h => lobbyMode(h.exists()));
+  if (!$("lobby").hidden) $("nameIn").value ? null : $("nameIn").focus();
 })();
 </script>
 </body>
