@@ -108,7 +108,8 @@
   .pick button { padding: 8px 12px; font-size: 14px; border-radius: 999px; background: #1b5e45; }
   .pick button.on { background: var(--gold); color: var(--gold-ink); }
   details summary { cursor: pointer; color: var(--mut); font-size: 14px; padding: 6px 0; }
-  .adm { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; margin-top: 6px; }
+  .adm { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .adm .nm { flex: 1; min-width: 0; }
   .adm button { padding: 8px 10px; font-size: 13px; }
 
   #log div { font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
@@ -494,10 +495,12 @@ function apply(s, a) {
       if (!Number.isFinite(d) || p.stack + d < 0) throw "Valor inválido";
       p.stack += d; log(`${p.name}: ${d >= 0 ? "+" : ""}${fmt(d)} fichas (dealer)`); break;
     }
-    case "sitout": {
-      const p = seat(a.id);
-      if (by !== p.id && !isHost) throw "Só o próprio jogador ou o dealer";
-      p.sitOut = !p.sitOut; log(`${p.name} ${p.sitOut ? "vai ficar fora das próximas mãos" : "voltou pro jogo"}`); break;
+    case "move": {
+      host();
+      if (s.phase !== "idle") throw "Só dá pra mudar a ordem entre uma mão e outra";
+      const i = s.seats.findIndex(p => p.id === a.id), j = i + (a.dir < 0 ? -1 : 1);
+      if (i < 0 || j < 0 || j >= s.seats.length) break;
+      [s.seats[i], s.seats[j]] = [s.seats[j], s.seats[i]]; break;
     }
     case "leave": {
       const p = seat(a.id);
@@ -738,10 +741,10 @@ function renderDealer(turnP) {
   if (document.activeElement?.closest?.("#dealer details") == null) {
     $("sSb").value = S.cfg.sb; $("sBb").value = S.cfg.bb; $("sStart").value = S.cfg.start;
   }
-  $("adm").innerHTML = S.seats.map(p => `
+  $("adm").innerHTML = S.seats.map((p, i) => `
     <div class="adm" data-id="${esc(p.id)}">
       <div class="nm">${esc(p.name)} <span class="mut num">${fmt(p.stack)}</span></div>
-      <button data-a="minus">−</button><button data-a="plus">+ fichas</button><button data-a="rm">✕</button>
+      ${S.phase === "idle" ? `<button data-a="up" ${i ? "" : "disabled"}>↑</button><button data-a="down" ${i < S.seats.length - 1 ? "" : "disabled"}>↓</button>` : ""}<button data-a="minus">−</button><button data-a="plus">+ fichas</button><button data-a="rm">✕</button>
     </div>`).join("");
 }
 
@@ -789,6 +792,7 @@ $("bCfg").onclick = () => act({ type: "cfg", sb: $("sSb").value, bb: $("sBb").va
 $("adm").onclick = async e => {
   const a = e.target.dataset.a; if (!a) return;
   const id = e.target.closest(".adm").dataset.id, p = seatOf(id);
+  if (a === "up" || a === "down") return act({ type: "move", id, dir: a === "up" ? -1 : 1 });
   if (a === "rm") { if (await ask(`Tirar ${p.name} da sala?`)) act({ type: "leave", id }); return; }
   const v = parseInt(await ask(a === "plus" ? `Quantas fichas dar pra ${p.name}? (rebuy)` : `Quantas fichas tirar de ${p.name}?`, { input: true }), 10);
   if (v > 0) act({ type: "adjust", id, delta: a === "plus" ? v : -v });
