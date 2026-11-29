@@ -645,7 +645,10 @@ function render() {
     $("meStack").classList.toggle("zero", me.stack === 0);
     const toCall = Math.min(S.currentBet - me.bet, me.stack);
     let st;
-    if (myTurn) st = `<span class="yourturn">Sua vez!</span><br>` + (toCall > 0 ? `Pra continuar: pagar <b>${fmt(toCall)}</b>` : "Ninguém apostou ainda: pode dar check ou apostar");
+    const bbOption = S.phase === "preflop" && toCall <= 0 && me.bet > 0;
+    if (myTurn) st = `<span class="yourturn">Sua vez!</span><br>` + (toCall > 0 ? `Pra continuar: pagar <b>${fmt(toCall)}</b>`
+      : bbOption ? `Você já pagou o big blind (<b>${fmt(me.bet)}</b>) e ninguém aumentou: pode dar check ou aumentar`
+      : "Ninguém apostou ainda: pode dar check ou apostar");
     else if (me.gone) st = "Você saiu da sala";
     else if (S.phase === "idle") st = me.sitOut ? "Você está fora das próximas mãos" : me.stack === 0 ? "Sem fichas — pede rebuy pro dealer" : "Esperando o dealer começar a mão";
     else if (!me.inHand) st = "Você entra na próxima mão";
@@ -670,6 +673,7 @@ function render() {
         const r = $("raiseRange"); r.min = min; r.max = max; r.value = raiseAmt;
         $("raiseVal").textContent = fmt(raiseAmt);
         $("raiseLbl").textContent = S.currentBet ? "Aumentar para (total na rodada)" : "Apostar";
+        if (S.currentBet === 0) $("raiseLbl").textContent = `Apostar (mínimo ${fmt(Math.min(max, S.cfg.bb))}, o big blind)`;
         $("bRaiseOk").textContent = raiseAmt >= max ? `All-in ${fmt(raiseAmt)}` : (S.currentBet ? `Aumentar para ${fmt(raiseAmt)}` : `Apostar ${fmt(raiseAmt)}`);
       }
     }
