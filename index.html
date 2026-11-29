@@ -928,11 +928,11 @@ $("bLeave").onclick = async () => {
 (async function boot() {
   if (!db) { $("lobby").hidden = false; return toast("Firebase não carregou"); }
   if (location.hash) history.replaceState(null, "", location.pathname);
+  $("lobby").hidden = false;
   // já estou na mesa (voltei/recarreguei)? entra direto
   const snap = await db.ref(`mesas/${MESA}/jogo`).get().catch(() => null);
   const s = norm(snap && snap.val());
   if (s && (s.hostId === myId || s.seats.some(p => p.id === myId && !p.gone))) enterRoom(MESA);
-  else $("lobby").hidden = false;
   db.ref(`mesas/${MESA}/jogo/hostId`).on("value", h => lobbyMode(h.exists()));
   if (!$("lobby").hidden) $("nameIn").value ? null : $("nameIn").focus();
 })();
