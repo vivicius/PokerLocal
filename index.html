@@ -21,7 +21,7 @@
   html, body { background: var(--felt); }
   body { margin: 0; font-family: var(--body); color: var(--txt);
     background: radial-gradient(ellipse 120% 60% at 50% 0%, var(--felt2), var(--felt) 70%) fixed; min-height: 100vh; }
-  main { max-width: 560px; margin: 0 auto; padding-block: 10px 48px;
+  main { max-width: 560px; margin: 0 auto; padding-block: 10px 84px;
     padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
   button { font: inherit; color: inherit; border: 0; border-radius: 12px; padding: 13px 10px; cursor: pointer;
     background: var(--line); font-weight: 700; touch-action: manipulation; }
@@ -122,6 +122,28 @@
     pointer-events: none; z-index: 9; max-width: 90vw; text-align: center; }
   #toast.ok { background: #1f8a5a; }
   #toast.show { opacity: 1; }
+  /* ajuda */
+  #helpBtn { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--gold); color: var(--gold-ink);
+    font-family: var(--display); font-size: 24px; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  #helpDlg { width: min(94vw, 480px); max-height: 86vh; padding: 0; overflow: hidden; }
+  #helpDlg[open] { display: flex; flex-direction: column; }
+  .tabs { display: flex; gap: 6px; padding: 12px 12px 6px; align-items: center; }
+  .tabs button { flex: 1; padding: 10px 6px; font-size: 14px; background: transparent; border: 1px solid var(--line); border-radius: 999px; color: var(--mut); }
+  .tabs button.on { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+  .tabs .x { flex: none; width: 40px; border: 0; font-size: 18px; }
+  .hbody { overflow-y: auto; padding: 0 16px 18px; font-size: 14.5px; line-height: 1.5; }
+  .hbody h3 { font-family: var(--display); font-size: 17px; margin: 18px 0 6px; color: var(--gold); }
+  .hbody p, .hbody ul { margin: 6px 0; } .hbody ul { padding-left: 18px; } .hbody li { margin: 3px 0; }
+  .hand { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .hand .rk { font-family: var(--display); font-weight: 700; color: var(--mut); width: 22px; flex: none; text-align: center; }
+  .hand .info { flex: 1; min-width: 0; } .hand .info b { display: block; } .hand .info span.d { font-size: 12.5px; color: var(--mut); }
+  .cards { display: flex; gap: 3px; margin-top: 5px; }
+  .pc { display: inline-grid; place-items: center; width: 30px; height: 42px; border-radius: 5px; background: #f7f7f2; color: #16181d;
+    font-weight: 800; font-size: 14px; line-height: 1.05; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); flex: none; }
+  .pc.r { color: #c8232c; } .pc.dim { opacity: .3; }
+  .ladder { display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; margin-top: 10px; }
+  .ladder-ends { display: flex; justify-content: space-between; color: var(--mut); font-size: 12.5px; margin-top: 6px; }
   .empty { text-align: center; padding: 10px; color: var(--mut); }
 </style>
 </head>
@@ -246,6 +268,55 @@ const FIREBASE_CONFIG = {
   </div>
 </dialog>
 <div id="toast"></div>
+
+<button id="helpBtn" aria-label="Ajuda: regras e mãos">?</button>
+<dialog id="helpDlg">
+  <div class="tabs">
+    <button data-tab="regras">Regras básicas</button>
+    <button data-tab="maos">Ordem das mãos</button>
+    <button class="x" id="helpX" aria-label="Fechar">✕</button>
+  </div>
+  <div class="hbody" id="tab-regras">
+    <h3 style="margin-top:8px">O objetivo</h3>
+    <p>Ganhar as fichas do pote. Dá pra ganhar de dois jeitos: tendo a <b>melhor mão</b> no final, ou fazendo <b>todo mundo desistir</b> antes.</p>
+    <h3>As cartas</h3>
+    <ul>
+      <li>Cada um recebe <b>2 cartas</b> fechadas, só suas.</li>
+      <li>Na mesa saem <b>5 cartas</b> abertas, que são de todo mundo.</li>
+      <li>Sua mão é a <b>melhor combinação de 5 cartas</b> juntando as suas 2 com as 5 da mesa. Pode usar as duas suas, só uma ou nenhuma.</li>
+    </ul>
+    <h3>As rodadas</h3>
+    <ul>
+      <li><b>Pré-flop</b>: só as suas 2 cartas. Primeira rodada de apostas.</li>
+      <li><b>Flop</b>: abrem 3 cartas na mesa. Apostas de novo.</li>
+      <li><b>Turn</b>: abre a 4ª carta. Apostas.</li>
+      <li><b>River</b>: abre a 5ª carta. Última rodada de apostas.</li>
+      <li><b>Showdown</b>: quem sobrou mostra as cartas e a melhor mão leva.</li>
+    </ul>
+    <h3>Na sua vez</h3>
+    <ul>
+      <li><b>Check</b>: passar a vez sem apostar. Só dá se ninguém apostou.</li>
+      <li><b>Pagar</b>: colocar o mesmo tanto da maior aposta pra continuar na mão.</li>
+      <li><b>Aumentar</b>: subir a aposta. Aí os outros têm que pagar mais pra continuar.</li>
+      <li><b>Largar</b>: desistir da mão. Perde o que já apostou, mas não perde mais nada.</li>
+      <li><b>All-in</b>: apostar todas as suas fichas.</li>
+    </ul>
+    <h3>Blinds</h3>
+    <p>Pra sempre ter algo em jogo, dois jogadores apostam obrigatoriamente antes de ver as cartas: o <b>small blind</b> (aposta pequena) e o <b>big blind</b> (aposta maior). O site cobra sozinho e a posição gira a cada mão.</p>
+    <p>No pré-flop, pra continuar na mão você precisa pelo menos <b>pagar o big blind</b>.</p>
+    <h3>Dica de iniciante</h3>
+    <p>Largar mão ruim é normal, ninguém joga todas. Na aba <b>Ordem das mãos</b> dá pra ver o que é bom.</p>
+  </div>
+  <div class="hbody" id="tab-maos" hidden>
+    <p class="mut" style="margin-top:8px">Da mais forte (1) pra mais fraca (10). As cartas apagadas não fazem parte da combinação.</p>
+    <div id="handsList"></div>
+    <h3>Força das cartas</h3>
+    <p>Quando duas pessoas têm o mesmo tipo de mão, ganha quem tem as cartas mais altas. Os naipes (♠ ♥ ♦ ♣) <b>não</b> valem mais um que o outro.</p>
+    <div class="ladder" id="ladder"></div>
+    <div class="ladder-ends"><span>← mais fraca</span><span>mais forte →</span></div>
+    <p class="mut">J = Valete, Q = Dama, K = Rei, A = Ás. O Ás também pode valer 1, só pra fazer a sequência A-2-3-4-5.</p>
+  </div>
+</dialog>
 
 <script>
 // ================================================================
@@ -825,6 +896,39 @@ $("bLeave").onclick = async () => {
   if (me && S.hostId !== myId) await act({ type: "leave", id: myId });
   leaveRoom();
 };
+
+// ---------- ajuda ----------
+(function () {
+  const red = n => n === "♥" || n === "♦";
+  const card = (c, dim) => { const r = c.slice(0, -1), n = c.slice(-1);
+    return `<span class="pc ${red(n) ? "r" : ""} ${dim ? "dim" : ""}"><span>${r}<br>${n}</span></span>`; };
+  const H = [
+    ["Royal Flush", "Sequência do 10 ao Ás, tudo do mesmo naipe", "A♠ K♠ Q♠ J♠ 10♠", 5],
+    ["Straight Flush", "Sequência de 5, tudo do mesmo naipe", "9♥ 8♥ 7♥ 6♥ 5♥", 5],
+    ["Quadra", "4 cartas iguais", "Q♣ Q♥ Q♦ Q♠ 7♦", 4],
+    ["Full House", "Uma trinca + um par", "K♠ K♥ K♦ 4♣ 4♥", 5],
+    ["Flush", "5 cartas do mesmo naipe, em qualquer ordem", "A♦ J♦ 8♦ 6♦ 2♦", 5],
+    ["Sequência (Straight)", "5 cartas em sequência, naipes misturados", "10♣ 9♦ 8♠ 7♥ 6♣", 5],
+    ["Trinca", "3 cartas iguais", "7♠ 7♥ 7♦ K♣ 2♠", 3],
+    ["Dois Pares", "Dois pares diferentes", "J♥ J♣ 5♠ 5♦ A♣", 4],
+    ["Par", "2 cartas iguais", "10♠ 10♥ K♦ 6♣ 3♠", 2],
+    ["Carta Alta", "Nada combinou: vale a carta mais alta", "A♥ J♣ 8♠ 5♦ 2♣", 1],
+  ];
+  $("handsList").innerHTML = H.map(([n, d, cs, k], i) => `<div class="hand"><div class="rk">${i + 1}</div><div class="info"><b>${n}</b><span class="d">${d}</span>
+    <div class="cards">${cs.split(" ").map((c, j) => card(c, j >= k)).join("")}</div></div></div>`).join("");
+  const RK = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+  $("ladder").innerHTML = RK.map((r, i) => { const w = 17 + i * 1.6, n = "♠♥♣♦"[i % 4];
+    return `<span class="pc ${red(n) ? "r" : ""}" style="width:${w.toFixed(1)}px;height:${(w * 1.45).toFixed(1)}px;font-size:${(9 + i * .75).toFixed(1)}px;border-radius:4px"><span>${r}<br>${n}</span></span>`; }).join("");
+  const show = t => { for (const b of document.querySelectorAll("#helpDlg [data-tab]")) b.classList.toggle("on", b.dataset.tab === t);
+    $("tab-regras").hidden = t !== "regras"; $("tab-maos").hidden = t !== "maos"; };
+  $("helpBtn").onclick = () => {
+    show(store.get("pokerHelpSeen") ? "maos" : "regras"); store.set("pokerHelpSeen", "1");
+    $("helpDlg").showModal(); $("tab-regras").scrollTop = $("tab-maos").scrollTop = 0;
+  };
+  document.querySelector("#helpDlg .tabs").onclick = e => { const t = e.target.closest("[data-tab]"); if (t) show(t.dataset.tab); };
+  $("helpX").onclick = () => $("helpDlg").close();
+  $("helpDlg").onclick = e => { if (e.target === $("helpDlg")) $("helpDlg").close(); };
+})();
 
 // ---------- início ----------
 (async function boot() {
