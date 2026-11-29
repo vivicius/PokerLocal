@@ -57,6 +57,9 @@
   #top { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); }
   #top b { font-family: var(--display); color: var(--txt); letter-spacing: .15em; font-size: 16px; }
   #share { padding: 7px 12px; font-size: 13px; background: #25d366; color: #052e16; margin-left: auto; }
+  #qrBtn { padding: 7px 12px; font-size: 13px; background: var(--gold); color: var(--gold-ink); }
+  #qrBox { background: #fff; border-radius: 14px; padding: 14px; margin: 4px auto 12px; width: min(76vw, 300px); }
+  #qrBox svg, #qrBox img { display: block; width: 100%; height: auto; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; flex: none; }
   .dot.on { background: var(--ok); }
 
@@ -159,6 +162,7 @@ const FIREBASE_CONFIG = {
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 
 <!-- ================= LOBBY ================= -->
 <main id="lobby" hidden>
@@ -187,6 +191,7 @@ const FIREBASE_CONFIG = {
     <span class="dot" id="conn"></span>
     <span><b>Mesa</b></span>
     <button id="share">Convidar</button>
+    <button id="qrBtn" hidden>QR Code</button>
   </div>
 
   <section id="potBox">
@@ -247,7 +252,7 @@ const FIREBASE_CONFIG = {
     <div id="seats"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="logCard" hidden>
     <h2>Histórico</h2>
     <div id="log"></div>
   </section>
@@ -264,6 +269,14 @@ const FIREBASE_CONFIG = {
   </div>
 </dialog>
 <div id="toast"></div>
+
+<dialog id="qrDlg">
+  <div style="text-align:center;font-family:var(--display);font-size:20px;font-weight:700;margin-bottom:4px">Aponta a câmera aqui</div>
+  <div class="mut" style="text-align:center;margin-bottom:10px">Abre direto na mesa, é só colocar o nome</div>
+  <div id="qrBox"></div>
+  <div class="mut" id="qrUrl" style="text-align:center;word-break:break-all;margin-bottom:12px"></div>
+  <button class="gold" id="qrClose" style="width:100%">Fechar</button>
+</dialog>
 
 <button id="helpBtn" aria-label="Ajuda: regras e mãos">?</button>
 <dialog id="helpDlg">
@@ -695,6 +708,7 @@ function render() {
   if (!S || !room) return;
   const me = seatOf(myId), isHost = S.hostId === myId;
   $("bLeave").textContent = isHost ? "Encerrar mesa" : "Sair da mesa";
+  $("qrBtn").hidden = !isHost; $("logCard").hidden = !isHost;
   const live = STREETS.includes(S.phase);
   const pot = potTotal(S);
 
@@ -890,6 +904,18 @@ $("bLeave").onclick = async () => {
   if (me && S.hostId !== myId) await act({ type: "leave", id: myId });
   leaveRoom();
 };
+
+// ---------- QR code ----------
+$("qrBtn").onclick = () => {
+  const url = location.origin + location.pathname;
+  if (typeof qrcode !== "function") return toast("Não carregou o gerador de QR, tenta de novo");
+  const q = qrcode(0, "M"); q.addData(url); q.make();
+  $("qrBox").innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+  $("qrUrl").textContent = url;
+  $("qrDlg").showModal();
+};
+$("qrClose").onclick = () => $("qrDlg").close();
+$("qrDlg").onclick = e => { if (e.target === $("qrDlg")) $("qrDlg").close(); };
 
 // ---------- ajuda ----------
 (function () {
