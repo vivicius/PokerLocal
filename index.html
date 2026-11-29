@@ -548,10 +548,11 @@ function enterRoom(code) {
   room = code; loaded = false; S = null; raiseOpen = false; picks = {};
   history.replaceState(null, "", "#" + code);
   $("lobby").hidden = true; $("room").hidden = false; $("roomCode").textContent = code;
-  ref = db.ref(`mesas/${code}/jogo`);
+  ref = db.ref(`mesas/${code}/jogo`); let loadedOnce = false;
   ref.on("value", snap => {
     S = norm(snap.val()); loaded = true;
-    if (!S) { toast("Sala não encontrada"); return leaveRoom(); }
+    if (!S) { toast(loadedOnce ? "O dealer encerrou a sala" : "Sala não encontrada"); return leaveRoom(); }
+    loadedOnce = true;
     render();
   }, e => { console.error(e); toast("Sem permissão no Firebase"); });
   const me = db.ref(`mesas/${code}/online/${myId}`);
@@ -602,6 +603,12 @@ $("bCreate").onclick = async () => {
   const start = parseInt($("cStart").value, 10), sb = parseInt($("cSb").value, 10), bb = parseInt($("cBb").value, 10);
   if (!(start > 0 && sb >= 0 && bb > 0 && sb <= bb)) return toast("Confere fichas e blinds");
   if (name) store.set("pokerName", name);
+  // apaga salas antigas que eu criei e esqueci abertas
+  for (const old of JSON.parse(store.get("pokerRooms") || "[]")) {
+    const snap = await db.ref(`mesas/${old}/jogo/hostId`).get().catch(() => null);
+    if (snap && snap.val() === myId) db.ref(`mesas/${old}`).remove().catch(() => {});
+  }
+  store.set("pokerRooms", "[]");
   const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   for (let tries = 0; tries < 5; tries++) {
     const code = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join("");
@@ -609,7 +616,7 @@ $("bCreate").onclick = async () => {
     s.log = [{ t: new Date().toTimeString().slice(0, 5), m: `Sala criada · blinds ${fmt(sb)}/${fmt(bb)} · ${fmt(start)} fichas cada` }];
     if (plays) s.seats.push({ ...SEAT, id: myId, name, stack: start });
     const res = await db.ref(`mesas/${code}/jogo`).transaction(cur => cur ? undefined : s, undefined, false).catch(() => null);
-    if (res && res.committed) { enterRoom(code); return; }
+    if (res && res.committed) { store.set("pokerRooms", JSON.stringify([code])); enterRoom(code); return; }
   }
   toast("Não consegui criar a sala, tenta de novo");
 };
@@ -622,6 +629,7 @@ const seatOf = id => S && S.seats.find(p => p.id === id);
 function render() {
   if (!S || !room) return;
   const me = seatOf(myId), isHost = S.hostId === myId;
+  $("bLeave").textContent = isHost ? "Encerrar sala" : "Sair da sala";
   const live = STREETS.includes(S.phase);
   const pot = potTotal(S);
 
@@ -807,7 +815,13 @@ $("share").onclick = async () => {
 };
 $("bLeave").onclick = async () => {
   const me = seatOf(myId);
-  if (me && !(await ask(S.hostId === myId ? "Sair da sala? Você continua dealer se voltar." : "Sair da sala? Suas fichas somem da mesa."))) return;
+  if (S.hostId === myId) {
+    if (!(await ask("Encerrar a sala? Ela some pra todo mundo e as fichas são zeradas."))) return;
+    const code = room; leaveRoom();
+    await db.ref(`mesas/${code}`).remove().catch(() => toast("Não consegui apagar a sala"));
+    store.set("pokerRooms", "[]"); return;
+  }
+  if (me && !(await ask("Sair da sala? Suas fichas somem da mesa."))) return;
   if (me && S.hostId !== myId) await act({ type: "leave", id: myId });
   leaveRoom();
 };
