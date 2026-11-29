@@ -200,7 +200,6 @@ const FIREBASE_CONFIG = {
       </div>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="ghost grow" id="bSit" style="padding:9px;font-size:13px">Ficar fora das próximas mãos</button>
     </div>
   </section>
 
@@ -429,7 +428,7 @@ function apply(s, a) {
     case "start": {
       host();
       if (s.phase !== "idle") throw "Já tem uma mão rolando";
-      const elig = s.seats.filter(p => !p.sitOut && !p.gone && p.stack > 0);
+      const elig = s.seats.filter(p => !p.gone && p.stack > 0);
       if (elig.length < 2) throw "Precisa de pelo menos 2 jogadores com fichas";
       s.seats.forEach(p => Object.assign(p, { inHand: elig.includes(p), bet: 0, total: 0, folded: false, allIn: false, acted: false, last: "" }));
       const btn = nextFrom(s, s.btnId, p => p.inHand);
@@ -650,7 +649,7 @@ function render() {
       : bbOption ? `Você já pagou o big blind (<b>${fmt(me.bet)}</b>) e ninguém aumentou: pode dar check ou aumentar`
       : "Ninguém apostou ainda: pode dar check ou apostar");
     else if (me.gone) st = "Você saiu da sala";
-    else if (S.phase === "idle") st = me.sitOut ? "Você está fora das próximas mãos" : me.stack === 0 ? "Sem fichas — pede rebuy pro dealer" : "Esperando o dealer começar a mão";
+    else if (S.phase === "idle") st = me.stack === 0 ? "Sem fichas — pede rebuy pro dealer" : "Esperando o dealer começar a mão";
     else if (!me.inHand) st = "Você entra na próxima mão";
     else if (me.folded) st = "Você largou essa mão";
     else if (me.allIn) st = `Você está <b>all-in</b> com ${fmt(me.total)} no pote`;
@@ -677,7 +676,6 @@ function render() {
         $("bRaiseOk").textContent = raiseAmt >= max ? `All-in ${fmt(raiseAmt)}` : (S.currentBet ? `Aumentar para ${fmt(raiseAmt)}` : `Apostar ${fmt(raiseAmt)}`);
       }
     }
-    $("bSit").textContent = me.sitOut ? "Voltar a jogar na próxima mão" : "Ficar fora das próximas mãos";
   }
 
   // dealer
@@ -693,8 +691,8 @@ function render() {
       + (S.phase !== "idle" && p.id === S.bbId ? `<span class="pos bb">BB</span>` : "")
       + (p.id === S.hostId ? ` 🎩` : "");
     const status = p.gone ? "Saiu" : p.folded ? "Largou" : p.allIn ? "ALL-IN" : p.last
-      || (p.sitOut ? "Fora" : S.phase !== "idle" && !p.inHand ? "Próxima mão" : p.stack === 0 ? "Sem fichas" : "");
-    const cls = [p.id === S.toAct && "turn", (p.folded || p.gone) && "folded", (p.sitOut || (S.phase !== "idle" && !p.inHand)) && "away"].filter(Boolean).join(" ");
+      || (S.phase !== "idle" && !p.inHand ? "Próxima mão" : p.stack === 0 ? "Sem fichas" : "");
+    const cls = [p.id === S.toAct && "turn", (p.folded || p.gone) && "folded", (S.phase !== "idle" && !p.inHand) && "away"].filter(Boolean).join(" ");
     return `<div class="seat ${cls}">
       <div class="av">${esc(p.name[0].toUpperCase())}<span class="dot ${online[p.id] ? "on" : ""}"></span></div>
       <div class="grow"><div class="nm">${esc(p.name)}${p.id === myId ? " (você)" : ""}${tags}</div>
@@ -711,7 +709,7 @@ function renderDealer(turnP) {
   const el = $("dMain");
   let h = "";
   if (S.phase === "idle") {
-    const n = S.seats.filter(p => !p.sitOut && !p.gone && p.stack > 0).length;
+    const n = S.seats.filter(p => !p.gone && p.stack > 0).length;
     h = `<button class="gold" data-d="start" style="width:100%;font-size:18px" ${n < 2 ? "disabled" : ""}>Começar mão #${S.hand + 1}</button>
       <div class="mut" style="margin-top:6px">${n < 2 ? "Precisa de pelo menos 2 jogadores com fichas." : `${n} jogadores na mão. O botão do dealer gira sozinho e os blinds saem automático.`}</div>`;
   } else if (S.phase === "showdown") {
@@ -772,7 +770,6 @@ $("bRaiseOk").onclick = async () => {
   if (raiseAmt >= me.bet + me.stack && !(await ask(`All-in de ${fmt(me.stack)}?`))) return;
   if (await act({ type: "raise", to: raiseAmt })) { raiseOpen = false; raiseAmt = 0; render(); }
 };
-$("bSit").onclick = () => act({ type: "sitout", id: myId });
 
 // ---------- dealer ----------
 $("dMain").onclick = e => {
