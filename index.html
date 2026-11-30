@@ -134,19 +134,20 @@
   #deal[hidden] { display: none; }
   #deal .t { font-family: var(--display); font-size: 46px; font-weight: 700; color: var(--gold); letter-spacing: .08em; text-transform: uppercase;
     animation: dealPop .45s cubic-bezier(.2,1.4,.4,1) both; }
-  #deal .cs { display: flex; gap: 10px; perspective: 700px; }
-  #deal .c { width: 62px; height: 88px; position: relative; transform-style: preserve-3d;
-    animation: dealIn .35s ease-out both, dealFlip .5s ease-in-out both; animation-delay: var(--d), calc(var(--d) + .3s); }
-  #deal .c i { position: absolute; inset: 0; border-radius: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  #deal .c .back { background: repeating-linear-gradient(45deg, #b3262c 0 6px, #8e1c21 6px 12px); border: 3px solid #f7f7f2; }
-  #deal .c .front { background: #f7f7f2; transform: rotateY(180deg); display: grid; place-items: center;
-    font-size: 20px; line-height: 1.15; text-align: center; color: #16181d; }
+  #deal .cs { display: flex; gap: 10px; }
+  #deal .c { width: 62px; height: 88px; position: relative; animation: dealIn .35s ease-out both; animation-delay: var(--d); }
+  #deal .c i { position: absolute; inset: 0; border-radius: 8px; }
+  #deal .c .back { background: repeating-linear-gradient(45deg, #b3262c 0 6px, #8e1c21 6px 12px); border: 3px solid #f7f7f2;
+    animation: flipOut .22s ease-in both; animation-delay: calc(var(--d) + .4s); }
+  #deal .c .front { background: #f7f7f2; display: grid; place-items: center; font-size: 20px; line-height: 1.15; text-align: center; color: #16181d;
+    transform: scaleX(0); animation: flipIn .22s ease-out both; animation-delay: calc(var(--d) + .62s); }
   #deal .c .front b { color: #c8232c; font-weight: 400; }
   @keyframes dealIn { from { opacity: 0; transform: translateY(-120px) rotate(-12deg); } to { opacity: 1; transform: none; } }
-  @keyframes dealFlip { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+  @keyframes flipOut { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @keyframes flipIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes dealPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   @keyframes dealFade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { #deal, #deal .c, #deal .t { animation-duration: .01s; animation-delay: 0s; } #deal .c { transform: rotateY(180deg); } }
+  @media (prefers-reduced-motion: reduce) { #deal .c, #deal .t, #deal .c i { animation-duration: .01s; animation-delay: 0s; } #deal .c .back { display: none; } #deal .c .front { transform: none; } }
 
   /* ajuda */
   #helpBtn { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -936,7 +937,6 @@ function dealAnim(phase) {
     return `<div class="c" style="--d:${(i * .12).toFixed(2)}s"><i class="back"></i><i class="front"><span>♠<b>♥</b><br><b>♦</b>♣</span></i></div>`;
   }).join("")}</div>`;
   el.hidden = true; void el.offsetWidth; el.hidden = false;
-  if (navigator.vibrate) try { navigator.vibrate(40); } catch {}
   clearTimeout(dealTimer); dealTimer = setTimeout(() => el.hidden = true, 1900);
 }
 $("deal").onclick = () => { clearTimeout(dealTimer); $("deal").hidden = true; };
