@@ -61,6 +61,7 @@
   #qrBox svg, #qrBox img { display: block; width: 100%; height: auto; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; flex: none; }
   .dot.on { background: var(--ok); }
+  .dot[hidden] { display: none; }
 
   #potBox { text-align: center; padding: 10px 0 4px; }
   .street { display: inline-block; font-family: var(--display); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
@@ -109,7 +110,7 @@
   #acts .big { padding: 19px 8px; font-size: 20px; border-radius: 14px; }
   #acts #bFold { width: 100%; margin-top: 8px; padding: 14px; font-size: 16px; color: var(--mut); }
   #bRaiseOk, #bAllin { padding: 17px 8px; font-size: 18px; }
-  .fire { font-family: "Bungee", var(--display) !important; font-weight: 400; letter-spacing: .03em; color: #fff !important;
+  .fire { font-family: "Bungee", var(--display) !important; font-weight: 400; letter-spacing: .02em; white-space: nowrap; font-size: 16px !important; color: #fff !important;
     text-shadow: 0 0 6px #ff3d00, 0 2px 0 #6a0700; border: 1px solid #ffbf3c;
     background: linear-gradient(0deg, #5c0000, #d11a00 30%, #ff5e00 60%, #ffc400 95%) !important; background-size: 100% 220% !important;
     animation: fire 1.1s ease-in-out infinite alternate, fireGlow .9s ease-in-out infinite alternate; }
