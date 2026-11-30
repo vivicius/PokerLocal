@@ -114,12 +114,13 @@
   /* onde a mão está + contagem pra virar */
   #roundBar { margin-top: 10px; }
   .steps { display: flex; gap: 4px; }
-  .steps span { flex: 1; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  .steps span { flex: 1; min-width: 0; text-align: center; font-size: 10px; font-weight: 800; letter-spacing: 0; text-transform: uppercase;
     padding: 7px 0; border-radius: 8px; background: rgba(0,0,0,.22); color: rgba(236,246,240,.35); }
   .steps span.done { color: var(--mut); }
   .steps span.now { background: var(--gold); color: var(--gold-ink); }
   #autoBox { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(242,193,78,.1); border: 1px solid rgba(242,193,78,.45);
     display: flex; align-items: center; gap: 10px; }
+  #autoBox[hidden], #roundBar[hidden] { display: none; }
   #autoBox .msg { flex: 1; font-weight: 700; }
   #autoBox .msg small { display: block; font-weight: 400; color: var(--mut); font-size: 12px; }
   #autoNum { font-family: var(--display); font-size: 30px; font-weight: 700; color: var(--gold); width: 30px; text-align: center; }
@@ -139,7 +140,9 @@
   .adm .nm { flex: 1; min-width: 0; font-size: 16px; }
   .adm .num { font-weight: 800; }
   .adm .go { color: var(--mut); font-size: 20px; }
+  #plDlg .grid2 { grid-template-columns: 1fr 1fr; }
   #plDlg .grid2 button { padding: 15px 6px; }
+  #plDlg [hidden] { display: none; }
 
   #log div { font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
   #log span { color: var(--mut); margin-right: 6px; }
@@ -172,7 +175,7 @@
   @keyframes dealFade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
   #deal .sub { font-size: 18px; font-weight: 700; color: var(--txt); text-align: center; animation: dealPop .45s .15s cubic-bezier(.2,1.4,.4,1) both; }
   #deal.allin { background: radial-gradient(circle at 50% 45%, rgba(229,72,77,.55), rgba(40,4,6,.92) 70%); animation: dealFade var(--ms, 2.3s) ease forwards, shake .5s .1s; }
-  #deal.allin .t { font-size: 72px; color: #fff; text-shadow: 0 0 24px #e5484d, 0 0 60px #e5484d; animation: slam .5s cubic-bezier(.2,1.6,.4,1) both; }
+  #deal.allin .t { font-size: min(72px, 19vw); color: #fff; text-shadow: 0 0 24px #e5484d, 0 0 60px #e5484d; animation: slam .5s cubic-bezier(.2,1.6,.4,1) both; }
   #deal.win .t { font-size: 34px; }
   #deal.win .trophy { font-size: 74px; animation: slam .6s cubic-bezier(.2,1.6,.4,1) both; }
   #deal.new .t { font-size: 40px; }
