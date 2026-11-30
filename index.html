@@ -792,6 +792,8 @@ function render() {
       if (raiseOpen && canRaise) {
         raiseAmt = Math.max(min, Math.min(max, raiseAmt || min));
         const r = $("raiseRange"); r.min = min; r.max = max; r.value = raiseAmt;
+        const [sm, bg] = me.stack > 100 ? [5, 10] : [1, 5];
+        [-bg, -sm, sm, bg].forEach((d, k) => { const b = document.querySelectorAll(".sbtns button")[k]; b.dataset.s = d; b.textContent = (d < 0 ? "−" : "+") + Math.abs(d); });
         $("raiseVal").textContent = fmt(raiseAmt);
         $("raiseLbl").textContent = S.currentBet ? "Aumentar para (total na rodada)" : "Apostar";
         if (S.currentBet === 0) $("raiseLbl").textContent = `Apostar (mínimo ${fmt(Math.min(max, S.cfg.bb))}, o big blind)`;
@@ -875,7 +877,12 @@ $("bFold").onclick = async () => {
 };
 $("bCall").onclick = () => act({ type: $("bCall").dataset.t });
 $("bRaise").onclick = () => { raiseOpen = !raiseOpen; raiseAmt = 0; render(); };
-$("raiseRange").oninput = e => { raiseAmt = Number(e.target.value); render(); };
+$("raiseRange").oninput = e => {
+  // o slider anda de 5 em 5 (as pontas continuam alcançáveis: mínimo e all-in)
+  const r = e.target, v = Number(r.value), min = Number(r.min), max = Number(r.max);
+  raiseAmt = v >= max ? max : v <= min ? min : Math.min(max, Math.max(min, Math.round(v / 5) * 5));
+  render();
+};
 document.querySelector(".stepper").onclick = e => { const d = Number(e.target.dataset.s); if (!d) return; const r = $("raiseRange"); raiseAmt = Number(r.value) + d; render(); };
 $("raiseVal").onclick = async () => {
   const v = parseInt(await ask("Valor total da sua aposta nessa rodada:", { input: true, value: raiseAmt }), 10);
