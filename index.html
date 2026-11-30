@@ -106,6 +106,26 @@
     background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.55); color: #8ff0bb; }
   .stepper button[data-s^="-"] { background: rgba(229,72,77,.14); border-color: rgba(229,72,77,.55); color: #ff9a9d; }
 
+  /* botões de ação grandes */
+  #acts .big { padding: 19px 8px; font-size: 20px; border-radius: 14px; }
+  #acts #bFold { width: 100%; margin-top: 8px; padding: 14px; font-size: 16px; color: var(--mut); }
+  #bRaiseOk, #bAllin { padding: 17px 8px; font-size: 18px; }
+
+  /* onde a mão está + contagem pra virar */
+  #roundBar { margin-top: 10px; }
+  .steps { display: flex; gap: 4px; }
+  .steps span { flex: 1; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    padding: 7px 0; border-radius: 8px; background: rgba(0,0,0,.22); color: rgba(236,246,240,.35); }
+  .steps span.done { color: var(--mut); }
+  .steps span.now { background: var(--gold); color: var(--gold-ink); }
+  #autoBox { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(242,193,78,.1); border: 1px solid rgba(242,193,78,.45);
+    display: flex; align-items: center; gap: 10px; }
+  #autoBox .msg { flex: 1; font-weight: 700; }
+  #autoBox .msg small { display: block; font-weight: 400; color: var(--mut); font-size: 12px; }
+  #autoNum { font-family: var(--display); font-size: 30px; font-weight: 700; color: var(--gold); width: 30px; text-align: center; }
+  #autoCancel { padding: 10px 14px; font-size: 14px; background: var(--red); color: #fff; }
+  #autoGo { padding: 10px 14px; font-size: 14px; }
+
   /* dealer */
   #dealer { border-color: #3b7f62; }
   #dealer h2 { color: var(--gold); }
@@ -114,9 +134,12 @@
   .pick button { padding: 8px 12px; font-size: 14px; border-radius: 999px; background: #1b5e45; }
   .pick button.on { background: var(--gold); color: var(--gold-ink); }
   details summary { cursor: pointer; color: var(--mut); font-size: 14px; padding: 6px 0; }
-  .adm { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-  .adm .nm { flex: 1; min-width: 0; }
-  .adm button { padding: 8px 10px; font-size: 13px; }
+  .adm { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 6px; padding: 12px; background: rgba(0,0,0,.2);
+    border-radius: 12px; text-align: left; font-weight: 400; }
+  .adm .nm { flex: 1; min-width: 0; font-size: 16px; }
+  .adm .num { font-weight: 800; }
+  .adm .go { color: var(--mut); font-size: 20px; }
+  #plDlg .grid2 button { padding: 15px 6px; }
 
   #log div { font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
   #log span { color: var(--mut); margin-right: 6px; }
@@ -130,7 +153,7 @@
   #toast.show { opacity: 1; }
   /* animação de virar carta */
   #deal { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 18px;
-    background: rgba(4,20,13,.82); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: dealFade 1.9s ease forwards; }
+    background: rgba(4,20,13,.82); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: dealFade var(--ms, 1.9s) ease forwards; }
   #deal[hidden] { display: none; }
   #deal .t { font-family: var(--display); font-size: 46px; font-weight: 700; color: var(--gold); letter-spacing: .08em; text-transform: uppercase;
     animation: dealPop .45s cubic-bezier(.2,1.4,.4,1) both; }
@@ -147,6 +170,30 @@
   @keyframes flipIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes dealPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   @keyframes dealFade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+  #deal .sub { font-size: 18px; font-weight: 700; color: var(--txt); text-align: center; animation: dealPop .45s .15s cubic-bezier(.2,1.4,.4,1) both; }
+  #deal.allin { background: radial-gradient(circle at 50% 45%, rgba(229,72,77,.55), rgba(40,4,6,.92) 70%); animation: dealFade var(--ms, 2.3s) ease forwards, shake .5s .1s; }
+  #deal.allin .t { font-size: 72px; color: #fff; text-shadow: 0 0 24px #e5484d, 0 0 60px #e5484d; animation: slam .5s cubic-bezier(.2,1.6,.4,1) both; }
+  #deal.win .t { font-size: 34px; }
+  #deal.win .trophy { font-size: 74px; animation: slam .6s cubic-bezier(.2,1.6,.4,1) both; }
+  #deal.new .t { font-size: 40px; }
+  .chip { position: fixed; top: -40px; width: 26px; height: 26px; border-radius: 50%; border: 4px dashed #fff;
+    animation: fall var(--t) linear var(--d) both; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  @keyframes slam { from { opacity: 0; transform: scale(2.6); } to { opacity: 1; transform: none; } }
+  @keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+  #deal .fan { display: flex; }
+  #deal .fan .c { margin: 0 -14px; }
+  #deal .fan .c:nth-child(1) { --r: -24deg; } #deal .fan .c:nth-child(2) { --r: -8deg; } #deal .fan .c:nth-child(3) { --r: 8deg; } #deal .fan .c:nth-child(4) { --r: 24deg; }
+  #deal .fan .c { animation: fanOut .5s cubic-bezier(.2,1.3,.4,1) both; animation-delay: var(--d); }
+  @keyframes fanOut { from { transform: rotate(0) translateY(30px); opacity: 0; } to { transform: rotate(var(--r)) translateY(0); opacity: 1; } }
+  #deal .shuf { position: relative; width: 62px; height: 88px; }
+  #deal .shuf .c { position: absolute; inset: 0; }
+  #deal .shuf .c i.back { animation: none; }
+  #deal .shuf .c:nth-child(1) { animation: shufL .5s ease-in-out 3 alternate both; }
+  #deal .shuf .c:nth-child(2) { animation: shufR .5s ease-in-out 3 alternate both; }
+  @keyframes shufL { to { transform: translateX(-38px) rotate(-10deg); } }
+  @keyframes shufR { to { transform: translateX(38px) rotate(10deg); } }
+  @media (prefers-reduced-motion: reduce) { #deal.allin { animation: dealFade var(--ms, 2.3s) ease forwards; } .chip { display: none; } }
   @media (prefers-reduced-motion: reduce) { #deal .c, #deal .t, #deal .c i { animation-duration: .01s; animation-delay: 0s; } #deal .c .back { display: none; } #deal .c .front { transform: none; } }
 
   /* ajuda */
@@ -224,6 +271,17 @@ const FIREBASE_CONFIG = {
     <div id="potSub"></div>
   </section>
 
+  <!-- onde a mão está -->
+  <section id="roundBar" hidden>
+    <div class="steps" id="steps"></div>
+    <div id="autoBox" hidden>
+      <div id="autoNum"></div>
+      <div class="msg" id="autoMsg"></div>
+      <button id="autoCancel" hidden>Cancelar</button>
+      <button class="gold" id="autoGo" hidden></button>
+    </div>
+  </section>
+
   <!-- painel do jogador -->
   <section class="card" id="me" hidden>
     <div class="meHead">
@@ -232,10 +290,9 @@ const FIREBASE_CONFIG = {
     </div>
     <div class="status" id="meStatus"></div>
     <div id="acts" hidden>
-      <div class="grid3">
-        <button class="ghost" id="bFold">Largar</button>
-        <button class="blue" id="bCall">Check</button>
-        <button class="gold" id="bRaise">Aumentar</button>
+      <div class="grid2">
+        <button class="blue big" id="bCall">Check</button>
+        <button class="gold big" id="bRaise">Aumentar</button>
       </div>
       <div id="raiseBox" hidden>
         <div class="mut" id="raiseLbl" style="text-align:center">Aumentar para</div>
@@ -243,6 +300,7 @@ const FIREBASE_CONFIG = {
         <div class="stepper"><div class="sbtns"><button data-s="-5">−5</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="5">+5</button></div><input type="range" id="raiseRange" step="1" style="margin-bottom:8px"></div>
         <div class="row"><button class="red" id="bAllin" style="flex:0 0 34%">All-in</button><button class="gold grow" id="bRaiseOk">Confirmar</button></div>
       </div>
+      <button class="ghost" id="bFold">Largar</button>
     </div>
     <div class="row" style="margin-top:10px">
     </div>
@@ -264,6 +322,7 @@ const FIREBASE_CONFIG = {
         <label class="field"><span>Iniciais</span><input id="sStart" type="number" inputmode="numeric"></label>
       </div>
       <button id="bCfg" style="width:100%;margin-top:8px">Salvar blinds</button>
+      <div class="mut" style="margin:14px 0 2px">Toque num jogador pra mexer nas fichas, na ordem ou tirar da mesa:</div>
       <div id="adm"></div>
     </details>
   </section>
@@ -291,6 +350,23 @@ const FIREBASE_CONFIG = {
 </dialog>
 <div id="toast"></div>
 <div id="deal" hidden></div>
+
+<dialog id="plDlg">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+    <div id="plName" style="font-family:var(--display);font-size:22px;font-weight:700"></div>
+    <div id="plStack" class="mut"></div>
+  </div>
+  <div class="grid2">
+    <button class="gold" data-p="plus">+ Dar fichas</button>
+    <button data-p="minus">− Tirar fichas</button>
+    <button data-p="up">↑ Subir na ordem</button>
+    <button data-p="down">↓ Descer na ordem</button>
+    <button data-p="host">🎩 Passar o dealer</button>
+    <button class="red" data-p="rm">✕ Tirar da mesa</button>
+  </div>
+  <div class="mut" id="plNote" style="margin-top:8px"></div>
+  <button class="ghost" data-p="close" style="width:100%;margin-top:12px">Fechar</button>
+</dialog>
 
 <dialog id="qrDlg">
   <div style="text-align:center;font-family:var(--display);font-size:20px;font-weight:700;margin-bottom:4px">Aponta a câmera aqui</div>
@@ -393,7 +469,7 @@ function norm(s) {
     hostId: s.hostId, cfg: { start: 1000, sb: 5, bb: 10, ...(s.cfg || {}) },
     seats: arr(s.seats).map(p => ({ ...SEAT, ...p })),
     phase: s.phase || "idle", hand: s.hand || 0, btnId: s.btnId || null, sbId: s.sbId || null, bbId: s.bbId || null,
-    toAct: s.toAct || null, closed: !!s.closed, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
+    toAct: s.toAct || null, closed: !!s.closed, hold: !!s.hold, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
     log: arr(s.log), undo: arr(s.undo),
   };
 }
@@ -445,7 +521,7 @@ function apply(s, a) {
     Object.assign(s, { phase: "idle", toAct: null, closed: false, currentBet: 0, minRaise: 0 });
   }
   function closeRound() {
-    s.toAct = null; s.closed = true;
+    s.toAct = null; s.closed = true; s.hold = false;
     log(s.phase === "river" ? "Apostas fechadas — showdown" : `Apostas do ${STREET_NAME[s.phase]} fechadas`);
   }
   function afterAction(p) {
@@ -484,8 +560,14 @@ function apply(s, a) {
     const prev = norm(JSON.parse(s.undo.shift()));
     s.seats.forEach(p => { if (!prev.seats.some(q => q.id === p.id)) prev.seats.push({ ...p, ...SEAT, stack: p.stack }); });
     prev.undo = s.undo; prev.log = s.log;
+    if (prev.closed) prev.hold = true;   // senão a virada automática refaria na hora o que o dealer desfez
     prev.log.unshift({ t: new Date().toTimeString().slice(0, 5), m: "↶ Dealer desfez a última ação" });
     return prev;
+  }
+  if (a.type === "hold") {   // dealer segura a virada automática
+    host();
+    if (!s.closed || !STREETS.includes(s.phase)) throw "Não tem nada pra segurar";
+    s.hold = true; return s;
   }
   if (a.type === "join") {
     const name = String(a.name || "").trim().slice(0, 16);
@@ -553,7 +635,7 @@ function apply(s, a) {
       if (!STREETS.includes(s.phase)) throw "Não tem rodada pra avançar";
       if (!s.closed) throw `Ainda falta ${seat(s.toAct).name} agir`;
       s.seats.forEach(p => { p.bet = 0; p.acted = false; if (!p.folded && !p.allIn) p.last = ""; });
-      s.currentBet = 0; s.minRaise = s.cfg.bb; s.closed = false;
+      s.currentBet = 0; s.minRaise = s.cfg.bb; s.closed = false; s.hold = false;
       if (s.phase === "river") { s.phase = "showdown"; s.toAct = null; log("— Showdown: dealer escolhe quem ganhou —"); break; }
       s.phase = STREETS[STREETS.indexOf(s.phase) + 1];
       log(`— ${STREET_NAME[s.phase]} —`);
@@ -662,7 +744,7 @@ function enterRoom(code) {
   ref.on("value", snap => {
     const prev = S;
     S = norm(snap.val()); loaded = true;
-    if (prev && S && S.hand === prev.hand && STREETS.indexOf(S.phase) === STREETS.indexOf(prev.phase) + 1 && S.phase !== "preflop") dealAnim(S.phase);
+    animate(prev, S);
     if (!S) { toast(loadedOnce ? "O dealer encerrou a mesa" : "A mesa foi encerrada"); return leaveRoom(); }
     loadedOnce = true;
     render();
@@ -753,6 +835,14 @@ function render() {
     : turnP ? `Vez de ${turnP.name}` + (S.currentBet ? ` · aposta atual ${fmt(S.currentBet)}` : "")
     : S.phase === "showdown" ? "Dealer escolhendo o vencedor" : "Esperando o dealer";
 
+  // onde a mão está
+  $("roundBar").hidden = S.phase === "idle";
+  if (S.phase !== "idle") {
+    const order = ["preflop", "flop", "turn", "river", "showdown"], at = order.indexOf(S.phase);
+    $("steps").innerHTML = order.map((k, i) => `<span class="${i < at ? "done" : i === at ? "now" : ""}">${STREET_NAME[k]}</span>`).join("");
+  }
+  renderAuto();
+
   // jogador
   $("me").hidden = !me;
   const myTurn = !!me && S.toAct === myId;
@@ -777,7 +867,7 @@ function render() {
     else if (me.allIn) st = `Você está <b>all-in</b> com ${fmt(me.total)} no pote`;
     else if (S.phase === "showdown") st = "Showdown — mostrem as cartas!";
     else if (turnP) st = `Vez de <b>${esc(turnP.name)}</b>` + (me.bet ? ` · você já pôs ${fmt(me.bet)} nessa rodada` : "");
-    else st = `Apostas fechadas — esperando o dealer ${S.phase === "river" ? "ir pro showdown" : "virar a próxima carta"}`;
+    else st = S.phase === "river" ? "Apostas fechadas — indo pro showdown" : "Apostas fechadas — virando a próxima carta";
     $("meStatus").innerHTML = st;
 
     $("acts").hidden = !myTurn;
@@ -846,8 +936,8 @@ function renderDealer(turnP) {
         <div class="pick">${pt.el.map(id => `<button data-pot="${i}" data-id="${esc(id)}" class="${sel.includes(id) ? "on" : ""}">${esc(seatOf(id).name)}</button>`).join("")}</div></div>`;
     }).join("") + `<button class="gold" data-d="payout" style="width:100%;font-size:17px">Pagar e terminar a mão</button>`;
   } else if (S.closed) {
-    h = `<button class="gold" data-d="next" style="width:100%;font-size:18px">${NEXT_LABEL[S.phase]}</button>
-      <div class="mut" style="margin-top:6px">Todo mundo agiu no ${STREET_NAME[S.phase]}. Vira a carta e aperta.</div>`;
+    h = S.hold ? `<div class="mut">Virada pausada. Usa o botão lá em cima quando quiser virar.</div>`
+      : `<div class="mut">Todo mundo agiu no ${STREET_NAME[S.phase]}. Vira sozinho em ${AUTO_S}s — dá pra cancelar lá em cima.</div>`;
   } else if (turnP && turnP.id === myId) {
     h = `<div class="mut">Sua vez de apostar — usa os botões lá em cima.</div>`;
   } else if (turnP) {
@@ -863,10 +953,11 @@ function renderDealer(turnP) {
     $("sSb").value = S.cfg.sb; $("sBb").value = S.cfg.bb; $("sStart").value = S.cfg.start;
   }
   $("adm").innerHTML = S.seats.map((p, i) => `
-    <div class="adm" data-id="${esc(p.id)}">
-      <div class="nm">${esc(p.name)} <span class="mut num">${fmt(p.stack)}</span></div>
-      ${S.phase === "idle" ? `<button data-a="up" ${i ? "" : "disabled"}>↑</button><button data-a="down" ${i < S.seats.length - 1 ? "" : "disabled"}>↓</button>` : ""}<button data-a="minus">−</button><button data-a="plus">+ fichas</button>${p.id !== myId && !p.gone ? `<button data-a="host" title="Passar o dealer">🎩</button>` : ""}<button data-a="rm">✕</button>
-    </div>`).join("");
+    <button class="adm" data-id="${esc(p.id)}">
+      <span class="mut num" style="width:18px">${i + 1}</span>
+      <span class="nm">${esc(p.name)}${p.id === S.hostId ? " 🎩" : ""}</span>
+      <span class="num">${fmt(p.stack)}</span><span class="go">›</span>
+    </button>`).join("");
 }
 
 // ---------- ações do jogador ----------
@@ -914,10 +1005,26 @@ $("dMain").onclick = e => {
 $("bEnd").onclick = async () => { if (await ask("Encerrar as apostas e ir direto pro showdown?")) act({ type: "end" }); };
 $("bUndo").onclick = () => act({ type: "undo" });
 $("bCfg").onclick = () => act({ type: "cfg", sb: $("sSb").value, bb: $("sBb").value, start: $("sStart").value });
-$("adm").onclick = async e => {
-  const a = e.target.dataset.a; if (!a) return;
-  const id = e.target.closest(".adm").dataset.id, p = seatOf(id);
-  if (a === "up" || a === "down") return act({ type: "move", id, dir: a === "up" ? -1 : 1 });
+let plId = null;
+function openPl(id) {
+  const p = seatOf(id); if (!p) return;
+  plId = id;
+  const i = S.seats.indexOf(p), idle = S.phase === "idle";
+  $("plName").textContent = p.name; $("plStack").textContent = `${fmt(p.stack)} fichas`;
+  const b = k => document.querySelector(`#plDlg [data-p="${k}"]`);
+  b("up").disabled = !idle || i === 0; b("down").disabled = !idle || i === S.seats.length - 1;
+  b("host").hidden = p.id === myId || p.gone;
+  $("plNote").textContent = idle ? "" : "A ordem só muda entre uma mão e outra.";
+  if (!$("plDlg").open) $("plDlg").showModal();
+}
+$("adm").onclick = e => { const r = e.target.closest(".adm"); if (r) openPl(r.dataset.id); };
+$("plDlg").onclick = async e => {
+  if (e.target === $("plDlg")) return $("plDlg").close();
+  const a = e.target.closest("[data-p]")?.dataset.p; if (!a) return;
+  const id = plId, p = seatOf(id);
+  if (a === "close" || !p) return $("plDlg").close();
+  if (a === "up" || a === "down") { await act({ type: "move", id, dir: a === "up" ? -1 : 1 }); return openPl(id); }
+  $("plDlg").close();
   if (a === "host") { if (await ask(`Passar o dealer pra ${p.name}? Ele vira o dono da mesa e você vira jogador normal.`)) act({ type: "host", id }); return; }
   if (a === "rm") { if (await ask(`Tirar ${p.name} da mesa?`)) act({ type: "leave", id }); return; }
   const v = parseInt(await ask(a === "plus" ? `Quantas fichas dar pra ${p.name}? (rebuy)` : `Quantas fichas tirar de ${p.name}?`, { input: true }), 10);
@@ -956,18 +1063,90 @@ $("bLeave").onclick = async () => {
   leaveRoom();
 };
 
-// ---------- animação flop/turn/river ----------
-let dealTimer = null;
+// ---------- animações (fila: uma de cada vez) ----------
+const fxQ = []; let fxBusy = false, fxTimer = null;
+const backCard = (d = 0) => `<div class="c" style="--d:${d}s"><i class="back" style="animation:none"></i></div>`;
+function fx(cls, html, ms) { fxQ.push({ cls, html, ms }); if (!fxBusy) fxNext(); }
+function fxNext() {
+  const el = $("deal"), it = fxQ.shift();
+  if (!it) { fxBusy = false; el.hidden = true; return; }
+  fxBusy = true;
+  el.className = it.cls; el.style.setProperty("--ms", it.ms + "ms");
+  el.innerHTML = it.html;
+  el.hidden = true; void el.offsetWidth; el.hidden = false;
+  clearTimeout(fxTimer); fxTimer = setTimeout(fxNext, it.ms);
+}
+$("deal").onclick = () => { clearTimeout(fxTimer); fxNext(); };
+
 function dealAnim(phase) {
   const n = phase === "flop" ? 3 : 1;
-  const el = $("deal");
-  el.innerHTML = `<div class="t">${STREET_NAME[phase]}</div><div class="cs">${Array.from({ length: n }, (_, i) => {
-    return `<div class="c" style="--d:${(i * .12).toFixed(2)}s"><i class="back"></i><i class="front"><span>♠<b>♥</b><br><b>♦</b>♣</span></i></div>`;
-  }).join("")}</div>`;
-  el.hidden = true; void el.offsetWidth; el.hidden = false;
-  clearTimeout(dealTimer); dealTimer = setTimeout(() => el.hidden = true, 1900);
+  fx("", `<div class="t">${STREET_NAME[phase]}</div><div class="cs">${Array.from({ length: n }, (_, i) =>
+    `<div class="c" style="--d:${(i * .12).toFixed(2)}s"><i class="back"></i><i class="front"><span>♠<b>♥</b><br><b>♦</b>♣</span></i></div>`).join("")}</div>`, 1900);
 }
-$("deal").onclick = () => { clearTimeout(dealTimer); $("deal").hidden = true; };
+function allinAnim(name, amount) {
+  const chips = Array.from({ length: 18 }, (_, i) => `<i class="chip" style="left:${Math.random() * 94}vw;--d:${(Math.random() * .6).toFixed(2)}s;--t:${(1.1 + Math.random() * .8).toFixed(2)}s;background:${["#e5484d", "#f2c14e", "#5aa9f5", "#16181d"][i % 4]}"></i>`).join("");
+  fx("allin", `${chips}<div class="t">ALL-IN!</div><div class="sub">${esc(name)} empurrou ${fmt(amount)} fichas</div>`, 2300);
+  if (navigator.vibrate) try { navigator.vibrate([120, 60, 200]); } catch {}
+}
+function showdownAnim() {
+  fx("", `<div class="t">Showdown</div><div class="fan">${[0, .08, .16, .24].map(d => `<div class="c" style="--d:${d}s"><i class="front" style="transform:none;animation:none"><span>♠<b>♥</b><br><b>♦</b>♣</span></i></div>`).join("")}</div>
+    <div class="sub">Mostrem as cartas!</div>`, 2100);
+}
+function newHandAnim(n, sb, bb) {
+  fx("new", `<div class="t">Mão #${n}</div><div class="shuf">${backCard()}${backCard()}${backCard()}</div>
+    <div class="sub">Blinds ${fmt(sb)}/${fmt(bb)} · embaralha e distribui!</div>`, 1900);
+}
+function winAnim(ws) {
+  const txt = ws.map(w => `${esc(w.name)} <span style="color:var(--gold)">+${fmt(w.gain)}</span>`).join("<br>");
+  fx("win", `<div class="trophy">🏆</div><div class="t">${ws.length > 1 ? "Pote dividido!" : "Ganhou!"}</div><div class="sub">${txt}</div>`, 2400);
+}
+
+// compara o estado anterior com o novo e dispara as animações certas
+function animate(prev, cur) {
+  if (!prev || !cur) return;
+  if (cur.hand !== prev.hand && cur.phase === "preflop") newHandAnim(cur.hand, cur.cfg.sb, cur.cfg.bb);
+  if (cur.hand === prev.hand) {
+    cur.seats.forEach(p => { const o = prev.seats.find(q => q.id === p.id); if (o && o.inHand && !o.allIn && p.allIn && p.inHand) allinAnim(p.name, p.total); });
+    if (STREETS.indexOf(cur.phase) === STREETS.indexOf(prev.phase) + 1 && cur.phase !== "preflop") dealAnim(cur.phase);
+    if (cur.phase === "showdown" && prev.phase !== "showdown") showdownAnim();
+  }
+  if (cur.phase === "idle" && prev.phase !== "idle" && cur.hand === prev.hand) {
+    const ws = cur.seats.map(p => { const o = prev.seats.find(q => q.id === p.id); return { name: p.name, gain: o ? p.stack - o.stack : 0 }; })
+      .filter(w => w.gain > 0);
+    if (ws.length) winAnim(ws);
+  }
+}
+
+// ---------- virada automática ----------
+const AUTO_S = 3;
+let autoKey = null, autoSeen = 0, autoFired = null;
+function autoState() {
+  if (!S || !S.closed || !STREETS.includes(S.phase) || S.toAct) return null;
+  const key = S.hand + ":" + S.phase;
+  if (key !== autoKey) { autoKey = key; autoSeen = Date.now(); }
+  return { key, left: Math.max(0, AUTO_S - (Date.now() - autoSeen) / 1000) };
+}
+function renderAuto() {
+  const box = $("autoBox"), st = autoState(), isHost = S && S.hostId === myId;
+  box.hidden = !st;
+  if (!st) return;
+  const what = NEXT_LABEL[S.phase].replace("Virar o ", "").replace("Ir pro ", "");
+  if (S.hold) {
+    $("autoNum").textContent = "⏸";
+    $("autoMsg").innerHTML = isHost ? `Virada pausada<small>Vira quando quiser</small>` : `Esperando o dealer<small>Ele pausou antes de virar o ${what}</small>`;
+    $("autoCancel").hidden = true;
+    $("autoGo").hidden = !isHost; $("autoGo").textContent = NEXT_LABEL[S.phase];
+    return;
+  }
+  const n = Math.ceil(st.left);
+  $("autoNum").textContent = n || "…";
+  $("autoMsg").innerHTML = `${S.phase === "river" ? "Indo pro showdown" : "Virando o " + what}<small>Todo mundo já agiu</small>`;
+  $("autoCancel").hidden = !isHost; $("autoGo").hidden = true;
+  if (isHost && st.left <= 0 && autoFired !== st.key) { autoFired = st.key; act({ type: "next" }); }
+}
+setInterval(() => { if (S && room) renderAuto(); }, 200);
+$("autoCancel").onclick = () => act({ type: "hold" });
+$("autoGo").onclick = () => act({ type: "next" });
 
 // ---------- QR code ----------
 $("qrBtn").onclick = () => {
