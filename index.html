@@ -8,7 +8,7 @@
 <meta property="og:title" content="Poker Fichas">
 <meta property="og:description" content="Entra na mesa e joga sem fichas físicas">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&family=Bungee&display=swap">
 <style>
   /* Mesa de feltro: fundo verde, fichas douradas para dinheiro, azul para "pagar", vermelho para risco */
   :root {
@@ -54,16 +54,15 @@
   .field > span { font-size: 13px; color: var(--mut); }
 
   /* sala */
-  #top { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); }
-  #top b { font-family: var(--display); color: var(--txt); letter-spacing: .15em; font-size: 16px; }
-  #share { padding: 7px 12px; font-size: 13px; background: #25d366; color: #052e16; margin-left: auto; }
-  #qrBtn { padding: 7px 12px; font-size: 13px; background: var(--gold); color: var(--gold-ink); }
+  #top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #rulesBtn { padding: 8px 14px; font-size: 14px; background: rgba(90,169,245,.16); border: 1px solid var(--blue); color: #bfe0ff; }
+  #qrBtn { padding: 8px 14px; font-size: 14px; background: var(--gold); color: var(--gold-ink); }
   #qrBox { background: #fff; border-radius: 14px; padding: 14px; margin: 4px auto 12px; width: min(76vw, 300px); }
   #qrBox svg, #qrBox img { display: block; width: 100%; height: auto; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; flex: none; }
   .dot.on { background: var(--ok); }
 
-  #potBox { text-align: center; padding: 14px 0 6px; }
+  #potBox { text-align: center; padding: 10px 0 4px; }
   .street { display: inline-block; font-family: var(--display); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
   .street.live { color: var(--gold); border-color: var(--gold); }
@@ -110,14 +109,25 @@
   #acts .big { padding: 19px 8px; font-size: 20px; border-radius: 14px; }
   #acts #bFold { width: 100%; margin-top: 8px; padding: 14px; font-size: 16px; color: var(--mut); }
   #bRaiseOk, #bAllin { padding: 17px 8px; font-size: 18px; }
+  .fire { font-family: "Bungee", var(--display) !important; font-weight: 400; letter-spacing: .03em; color: #fff !important;
+    text-shadow: 0 0 6px #ff3d00, 0 2px 0 #6a0700; border: 1px solid #ffbf3c;
+    background: linear-gradient(0deg, #5c0000, #d11a00 30%, #ff5e00 60%, #ffc400 95%) !important; background-size: 100% 220% !important;
+    animation: fire 1.1s ease-in-out infinite alternate, fireGlow .9s ease-in-out infinite alternate; }
+  @keyframes fire { from { background-position: 0 0; } to { background-position: 0 100%; } }
+  @keyframes fireGlow { from { box-shadow: 0 0 10px rgba(255,80,0,.5), 0 -3px 16px rgba(255,150,0,.35); }
+    to { box-shadow: 0 0 22px rgba(255,70,0,.9), 0 -9px 30px rgba(255,170,0,.6); } }
+  @media (prefers-reduced-motion: reduce) { .fire { animation: none; } }
 
   /* onde a mão está + contagem pra virar */
   #roundBar { margin-top: 10px; }
-  .steps { display: flex; gap: 4px; }
-  .steps span { flex: 1; min-width: 0; text-align: center; font-size: 10px; font-weight: 800; letter-spacing: 0; text-transform: uppercase;
-    padding: 7px 0; border-radius: 8px; background: rgba(0,0,0,.22); color: rgba(236,246,240,.35); }
-  .steps span.done { color: var(--mut); }
-  .steps span.now { background: var(--gold); color: var(--gold-ink); }
+  .steps { display: flex; justify-content: center; gap: 6px; padding: 4px 0; }
+  .steps .mc { width: 38px; height: 54px; border-radius: 6px; flex: none; display: grid; place-items: center;
+    background: repeating-linear-gradient(45deg, #b3262c 0 5px, #8e1c21 5px 10px); border: 2px solid #f7f7f2; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .steps .mc.up { background: #f7f7f2; color: #16181d; font-size: 13px; line-height: 1.1; text-align: center; }
+  .steps .mc.up b { color: #c8232c; font-weight: 400; }
+  .steps .mc.new { animation: flipIn .35s ease-out both; }
+  .steps.sd .mc { box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(242,193,78,.6); }
+  .steps .gap { width: 6px; }
   #autoBox { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(242,193,78,.1); border: 1px solid rgba(242,193,78,.45);
     display: flex; align-items: center; gap: 10px; }
   #autoBox[hidden], #roundBar[hidden] { display: none; }
@@ -135,7 +145,9 @@
   .pick button { padding: 8px 12px; font-size: 14px; border-radius: 999px; background: #1b5e45; }
   .pick button.on { background: var(--gold); color: var(--gold-ink); }
   details summary { cursor: pointer; color: var(--mut); font-size: 14px; padding: 6px 0; }
-  .adm { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 6px; padding: 12px; background: rgba(0,0,0,.2);
+  .adm { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .adm .arr { padding: 12px 0; width: 42px; flex: none; font-size: 17px; background: #1b5e45; }
+  .adm .admMain { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; padding: 12px; background: rgba(0,0,0,.2);
     border-radius: 12px; text-align: left; font-weight: 400; }
   .adm .nm { flex: 1; min-width: 0; font-size: 16px; }
   .adm .num { font-weight: 800; }
@@ -262,14 +274,12 @@ const FIREBASE_CONFIG = {
 <!-- ================= SALA ================= -->
 <main id="room" hidden>
   <div id="top">
-    <span class="dot" id="conn"></span>
-    <span><b>Mesa</b></span>
-    <button id="share">Convidar</button>
-    <button id="qrBtn" hidden>QR Code</button>
+    <button id="rulesBtn">📖 Regras</button>
+    <span class="dot" id="conn" hidden></span>
+    <button id="qrBtn">QR Code</button>
   </div>
 
   <section id="potBox">
-    <span class="street" id="street">Esperando</span>
     <div id="potVal" class="num">0</div>
     <div id="potSub"></div>
   </section>
@@ -301,7 +311,7 @@ const FIREBASE_CONFIG = {
         <div class="mut" id="raiseLbl" style="text-align:center">Aumentar para</div>
         <div id="raiseVal" class="num" title="Toque para digitar">0</div>
         <div class="stepper"><div class="sbtns"><button data-s="-5">−5</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="5">+5</button></div><input type="range" id="raiseRange" step="1" style="margin-bottom:8px"></div>
-        <div class="row"><button class="red" id="bAllin" style="flex:0 0 34%">All-in</button><button class="gold grow" id="bRaiseOk">Confirmar</button></div>
+        <div class="row"><button class="fire" id="bAllin" style="flex:0 0 40%">🔥 All-in</button><button class="gold grow" id="bRaiseOk">Confirmar</button></div>
       </div>
       <button class="ghost" id="bFold">Largar</button>
     </div>
@@ -325,7 +335,7 @@ const FIREBASE_CONFIG = {
         <label class="field"><span>Iniciais</span><input id="sStart" type="number" inputmode="numeric"></label>
       </div>
       <button id="bCfg" style="width:100%;margin-top:8px">Salvar blinds</button>
-      <div class="mut" style="margin:14px 0 2px">Toque num jogador pra mexer nas fichas, na ordem ou tirar da mesa:</div>
+      <div class="mut" style="margin:14px 0 2px">↑↓ muda a ordem na mesa (entre as mãos). Toque no nome pra fichas, dealer ou tirar da mesa:</div>
       <div id="adm"></div>
     </details>
   </section>
@@ -362,12 +372,9 @@ const FIREBASE_CONFIG = {
   <div class="grid2">
     <button class="gold" data-p="plus">+ Dar fichas</button>
     <button data-p="minus">− Tirar fichas</button>
-    <button data-p="up">↑ Subir na ordem</button>
-    <button data-p="down">↓ Descer na ordem</button>
     <button data-p="host">🎩 Passar o dealer</button>
     <button class="red" data-p="rm">✕ Tirar da mesa</button>
   </div>
-  <div class="mut" id="plNote" style="margin-top:8px"></div>
   <button class="ghost" data-p="close" style="width:100%;margin-top:12px">Fechar</button>
 </dialog>
 
@@ -720,6 +727,7 @@ let db = null;
 try { db = firebase.initializeApp(FIREBASE_CONFIG).database(); } catch (e) { console.error(e); }
 const MESA = "MESA";
 let room = null, ref = null, S = null, online = {}, loaded = false, wasMyTurn = false;
+let stepsKey = null;
 let raiseOpen = false, raiseAmt = 0, picks = {};
 
 async function act(a) {
@@ -742,7 +750,7 @@ async function act(a) {
 function enterRoom(code) {
   if (ref) ref.off();
   room = code; loaded = false; S = null; raiseOpen = false; picks = {};
-  $("lobby").hidden = true; $("room").hidden = false;
+  $("lobby").hidden = true; $("room").hidden = false; $("helpBtn").hidden = true;
   ref = db.ref(`mesas/${code}/jogo`); let loadedOnce = false;
   ref.on("value", snap => {
     const prev = S;
@@ -760,7 +768,7 @@ function leaveRoom() {
   if (ref) ref.off();
   if (room) { db.ref(`mesas/${room}/online`).off(); db.ref(`mesas/${room}/online/${myId}`).remove(); }
   ref = null; room = null; S = null;
-  $("room").hidden = true; $("lobby").hidden = false;
+  $("room").hidden = true; $("lobby").hidden = false; $("helpBtn").hidden = false;
 }
 if (db) db.ref(".info/connected").on("value", s => $("conn").classList.toggle("on", !!s.val()));
 
@@ -825,13 +833,11 @@ function render() {
   if (!S || !room) return;
   const me = seatOf(myId), isHost = S.hostId === myId;
   $("bLeave").textContent = isHost ? "Encerrar mesa" : "Sair da mesa";
-  $("qrBtn").hidden = !isHost; $("logCard").hidden = !isHost;
+  $("logCard").hidden = !isHost;
   const live = STREETS.includes(S.phase);
   const pot = potTotal(S);
 
   // topo
-  $("street").textContent = STREET_NAME[S.phase] + (S.phase !== "idle" ? ` · mão #${S.hand}` : "");
-  $("street").classList.toggle("live", S.phase !== "idle");
   $("potVal").textContent = fmt(pot);
   const turnP = seatOf(S.toAct);
   $("potSub").textContent = S.phase === "idle" ? `Blinds ${fmt(S.cfg.sb)}/${fmt(S.cfg.bb)}`
@@ -841,8 +847,13 @@ function render() {
   // onde a mão está
   $("roundBar").hidden = S.phase === "idle";
   if (S.phase !== "idle") {
-    const order = ["preflop", "flop", "turn", "river", "showdown"], at = order.indexOf(S.phase);
-    $("steps").innerHTML = order.map((k, i) => `<span class="${i < at ? "done" : i === at ? "now" : ""}">${STREET_NAME[k]}</span>`).join("");
+    // pré-flop: nada virado · flop: 3 · turn: 4 · river/showdown: 5 (cartas genéricas, com todos os naipes)
+    const up = { preflop: 0, flop: 3, turn: 4, river: 5, showdown: 5 }[S.phase] ?? 0;
+    const key = S.hand + ":" + S.phase, fresh = key !== stepsKey; stepsKey = key;
+    const was = fresh ? { preflop: 0, flop: 0, turn: 3, river: 4, showdown: 5 }[S.phase] ?? 0 : up;
+    $("steps").className = "steps" + (S.phase === "showdown" ? " sd" : "");
+    $("steps").innerHTML = [0, 1, 2, 3, 4].map(i => (i === 3 || i === 4 ? `<span class="gap"></span>` : "") + (i < up
+      ? `<span class="mc up ${i >= was ? "new" : ""}"><span>♠<b>♥</b><br><b>♦</b>♣</span></span>` : `<span class="mc"></span>`)).join("");
   }
   renderAuto();
 
@@ -890,6 +901,7 @@ function render() {
         $("raiseVal").textContent = fmt(raiseAmt);
         $("raiseLbl").textContent = S.currentBet ? "Aumentar para (total na rodada)" : "Apostar";
         if (S.currentBet === 0) $("raiseLbl").textContent = `Apostar (mínimo ${fmt(Math.min(max, S.cfg.bb))}, o big blind)`;
+        $("bRaiseOk").classList.toggle("fire", raiseAmt >= max);
         $("bRaiseOk").textContent = raiseAmt >= max ? `All-in ${fmt(raiseAmt)}` : (S.currentBet ? `Aumentar para ${fmt(raiseAmt)}` : `Apostar ${fmt(raiseAmt)}`);
       }
     }
@@ -955,12 +967,12 @@ function renderDealer(turnP) {
   if (document.activeElement?.closest?.("#dealer details") == null) {
     $("sSb").value = S.cfg.sb; $("sBb").value = S.cfg.bb; $("sStart").value = S.cfg.start;
   }
+  const idle = S.phase === "idle";
   $("adm").innerHTML = S.seats.map((p, i) => `
-    <button class="adm" data-id="${esc(p.id)}">
-      <span class="mut num" style="width:18px">${i + 1}</span>
-      <span class="nm">${esc(p.name)}${p.id === S.hostId ? " 🎩" : ""}</span>
-      <span class="num">${fmt(p.stack)}</span><span class="go">›</span>
-    </button>`).join("");
+    <div class="adm" data-id="${esc(p.id)}">
+      ${idle ? `<button class="arr" data-a="up" ${i ? "" : "disabled"} aria-label="Subir">↑</button><button class="arr" data-a="down" ${i < S.seats.length - 1 ? "" : "disabled"} aria-label="Descer">↓</button>` : ""}
+      <button class="admMain"><span class="nm">${esc(p.name)}${p.id === S.hostId ? " 🎩" : ""}</span><span class="num">${fmt(p.stack)}</span><span class="go">›</span></button>
+    </div>`).join("");
 }
 
 // ---------- ações do jogador ----------
@@ -1012,21 +1024,21 @@ let plId = null;
 function openPl(id) {
   const p = seatOf(id); if (!p) return;
   plId = id;
-  const i = S.seats.indexOf(p), idle = S.phase === "idle";
   $("plName").textContent = p.name; $("plStack").textContent = `${fmt(p.stack)} fichas`;
-  const b = k => document.querySelector(`#plDlg [data-p="${k}"]`);
-  b("up").disabled = !idle || i === 0; b("down").disabled = !idle || i === S.seats.length - 1;
-  b("host").hidden = p.id === myId || p.gone;
-  $("plNote").textContent = idle ? "" : "A ordem só muda entre uma mão e outra.";
+  document.querySelector(`#plDlg [data-p="host"]`).hidden = p.id === myId || p.gone;
   if (!$("plDlg").open) $("plDlg").showModal();
 }
-$("adm").onclick = e => { const r = e.target.closest(".adm"); if (r) openPl(r.dataset.id); };
+$("adm").onclick = e => {
+  const r = e.target.closest(".adm"), b = e.target.closest("button"); if (!r || !b) return;
+  const a = b.dataset.a;
+  if (a === "up" || a === "down") act({ type: "move", id: r.dataset.id, dir: a === "up" ? -1 : 1 });
+  else openPl(r.dataset.id);
+};
 $("plDlg").onclick = async e => {
   if (e.target === $("plDlg")) return $("plDlg").close();
   const a = e.target.closest("[data-p]")?.dataset.p; if (!a) return;
   const id = plId, p = seatOf(id);
   if (a === "close" || !p) return $("plDlg").close();
-  if (a === "up" || a === "down") { await act({ type: "move", id, dir: a === "up" ? -1 : 1 }); return openPl(id); }
   $("plDlg").close();
   if (a === "host") { if (await ask(`Passar o dealer pra ${p.name}? Ele vira o dono da mesa e você vira jogador normal.`)) act({ type: "host", id }); return; }
   if (a === "rm") { if (await ask(`Tirar ${p.name} da mesa?`)) act({ type: "leave", id }); return; }
@@ -1035,12 +1047,7 @@ $("plDlg").onclick = async e => {
 };
 
 // ---------- geral ----------
-$("share").onclick = async () => {
-  const url = location.origin + location.pathname;
-  const text = "Bora de poker! Entra na mesa:";
-  if (navigator.share) { try { await navigator.share({ title: "Poker Fichas", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
-  try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Link copiado!", true); } catch { ask(url); }
-};
+$("rulesBtn").onclick = () => $("helpBtn").click();
 $("bLeave").onclick = async () => {
   const me = seatOf(myId);
   if (S.hostId === myId) {
