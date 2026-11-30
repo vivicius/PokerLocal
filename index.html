@@ -282,7 +282,7 @@ const FIREBASE_CONFIG = {
 </main>
 
 <dialog id="askDlg">
-  <div id="askMsg" style="margin-bottom:12px;font-weight:700"></div>
+  <div id="askMsg" style="margin-bottom:12px;font-weight:700;white-space:pre-line"></div>
   <input id="askInput" type="number" inputmode="numeric">
   <div class="row" style="margin-top:12px">
     <button class="grow ghost" id="askNo">Cancelar</button>
@@ -604,6 +604,14 @@ function apply(s, a) {
       if (i < 0 || j < 0 || j >= s.seats.length) break;
       [s.seats[i], s.seats[j]] = [s.seats[j], s.seats[i]]; break;
     }
+    case "host": {
+      host();
+      const p = seat(a.id);
+      if (p.gone) throw "Essa pessoa já saiu da mesa";
+      s.hostId = p.id; s.undo = [];   // sem desfazer: senão o novo dealer poderia "desfazer" a troca
+      log(`🎩 ${p.name} agora é o dealer`);
+      return s;
+    }
     case "leave": {
       const p = seat(a.id);
       if (by !== p.id && !isHost) throw "Só o dealer pode tirar alguém";
@@ -855,7 +863,7 @@ function renderDealer(turnP) {
   $("adm").innerHTML = S.seats.map((p, i) => `
     <div class="adm" data-id="${esc(p.id)}">
       <div class="nm">${esc(p.name)} <span class="mut num">${fmt(p.stack)}</span></div>
-      ${S.phase === "idle" ? `<button data-a="up" ${i ? "" : "disabled"}>↑</button><button data-a="down" ${i < S.seats.length - 1 ? "" : "disabled"}>↓</button>` : ""}<button data-a="minus">−</button><button data-a="plus">+ fichas</button><button data-a="rm">✕</button>
+      ${S.phase === "idle" ? `<button data-a="up" ${i ? "" : "disabled"}>↑</button><button data-a="down" ${i < S.seats.length - 1 ? "" : "disabled"}>↓</button>` : ""}<button data-a="minus">−</button><button data-a="plus">+ fichas</button>${p.id !== myId && !p.gone ? `<button data-a="host" title="Passar o dealer">🎩</button>` : ""}<button data-a="rm">✕</button>
     </div>`).join("");
 }
 
@@ -903,6 +911,7 @@ $("adm").onclick = async e => {
   const a = e.target.dataset.a; if (!a) return;
   const id = e.target.closest(".adm").dataset.id, p = seatOf(id);
   if (a === "up" || a === "down") return act({ type: "move", id, dir: a === "up" ? -1 : 1 });
+  if (a === "host") { if (await ask(`Passar o dealer pra ${p.name}? Ele vira o dono da mesa e você vira jogador normal.`)) act({ type: "host", id }); return; }
   if (a === "rm") { if (await ask(`Tirar ${p.name} da mesa?`)) act({ type: "leave", id }); return; }
   const v = parseInt(await ask(a === "plus" ? `Quantas fichas dar pra ${p.name}? (rebuy)` : `Quantas fichas tirar de ${p.name}?`, { input: true }), 10);
   if (v > 0) act({ type: "adjust", id, delta: a === "plus" ? v : -v });
@@ -918,6 +927,18 @@ $("share").onclick = async () => {
 $("bLeave").onclick = async () => {
   const me = seatOf(myId);
   if (S.hostId === myId) {
+    const outros = S.seats.filter(p => p.id !== myId && !p.gone);
+    if (outros.length) {
+      const nomes = outros.map((p, i) => `${i + 1}. ${p.name}`).join("\n");
+      const r = await ask(`Pra mesa continuar sem você, passa o dealer pra alguém.\nDigite o número (ou deixe vazio pra encerrar a mesa):\n${nomes}`, { input: true });
+      if (r === null) return;
+      const novo = outros[parseInt(r, 10) - 1];
+      if (novo) {
+        if (!(await act({ type: "host", id: novo.id }))) return;
+        if (me) await act({ type: "leave", id: myId });
+        return leaveRoom();
+      }
+    }
     if (!(await ask("Encerrar a mesa? Ela some pra todo mundo e as fichas são zeradas."))) return;
     const code = room; leaveRoom();
     await db.ref(`mesas/${code}`).remove().catch(() => toast("Não consegui apagar a mesa"));
