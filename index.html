@@ -518,6 +518,8 @@ function norm(s) {
   };
 }
 
+// blinds sobem sozinhos: mãos 1-5 = base, 6-10 = dobro, 11+ = triplo (5/10 → 10/20 → 15/30)
+const blindsFor = (cfg, hand) => { const m = hand <= 5 ? 1 : hand <= 10 ? 2 : 3; return { sb: cfg.sb * m, bb: cfg.bb * m }; };
 const inPlay = p => p.inHand && !p.folded;
 const canAct = p => p.inHand && !p.folded && !p.allIn;
 const potTotal = s => s.seats.reduce((t, p) => t + p.total, 0);
@@ -663,12 +665,13 @@ function apply(s, a) {
       const btn = nextFrom(s, s.btnId, p => p.inHand);
       const sb = elig.length === 2 ? btn : nextFrom(s, btn.id, p => p.inHand);
       const bb = nextFrom(s, sb.id, p => p.inHand);
-      s.hand++; s.btnId = btn.id; s.sbId = sb.id; s.bbId = bb.id;
+      s.hand++; const bl = blindsFor(s.cfg, s.hand); s.btnId = btn.id; s.sbId = sb.id; s.bbId = bb.id;
       s.phase = "preflop"; s.closed = false;
-      put(sb, s.cfg.sb); sb.last = `SB ${fmt(sb.bet)}`;
-      put(bb, s.cfg.bb); bb.last = `BB ${fmt(bb.bet)}`;
-      s.currentBet = Math.max(sb.bet, bb.bet); s.minRaise = s.cfg.bb;
-      log(`══ Mão #${s.hand} · dealer ${btn.name} · blinds ${fmt(s.cfg.sb)}/${fmt(s.cfg.bb)} ══`);
+      put(sb, bl.sb); sb.last = `SB ${fmt(sb.bet)}`;
+      put(bb, bl.bb); bb.last = `BB ${fmt(bb.bet)}`;
+      s.currentBet = Math.max(sb.bet, bb.bet); s.minRaise = bl.bb;
+      if (s.hand === 6 || s.hand === 11) log(`⬆️ Blinds subiram pra ${fmt(bl.sb)}/${fmt(bl.bb)}`);
+      log(`══ Mão #${s.hand} · dealer ${btn.name} · blinds ${fmt(bl.sb)}/${fmt(bl.bb)} ══`);
       const able = s.seats.filter(canAct);
       if (!able.length || (able.length === 1 && able[0].bet >= s.currentBet)) closeRound(); // blinds já puseram todo mundo all-in
       else s.toAct = nextFrom(s, bb.id, canAct).id;
@@ -679,7 +682,7 @@ function apply(s, a) {
       if (!STREETS.includes(s.phase)) throw "Não tem rodada pra avançar";
       if (!s.closed) throw `Ainda falta ${seat(s.toAct).name} agir`;
       s.seats.forEach(p => { p.bet = 0; p.acted = false; if (!p.folded && !p.allIn) p.last = ""; });
-      s.currentBet = 0; s.minRaise = s.cfg.bb; s.closed = false; s.hold = false;
+      s.currentBet = 0; s.minRaise = blindsFor(s.cfg, s.hand).bb; s.closed = false; s.hold = false;
       if (s.phase === "river") { s.phase = "showdown"; s.toAct = null; log("— Showdown: dealer escolhe quem ganhou —"); break; }
       s.phase = STREETS[STREETS.indexOf(s.phase) + 1];
       log(`— ${STREET_NAME[s.phase]} —`);
@@ -883,7 +886,8 @@ function render() {
   // topo
   $("potVal").textContent = fmt(pot);
   const turnP = seatOf(S.toAct);
-  $("potSub").textContent = S.phase === "idle" ? `Blinds ${fmt(S.cfg.sb)}/${fmt(S.cfg.bb)}`
+  const nb = blindsFor(S.cfg, S.hand + 1);
+  $("potSub").textContent = S.phase === "idle" ? `Próxima mão: blinds ${fmt(nb.sb)}/${fmt(nb.bb)}` + (S.hand + 1 === 6 || S.hand + 1 === 11 ? " ⬆️ subiu!" : "")
     : turnP ? `Vez de ${turnP.name}` + (S.currentBet ? ` · aposta atual ${fmt(S.currentBet)}` : "")
     : S.phase === "showdown" ? "Dealer escolhendo o vencedor" : "Esperando o dealer";
 
@@ -931,7 +935,7 @@ function render() {
     if (myTurn) {
       $("bCall").textContent = toCall > 0 ? (toCall >= me.stack ? `All-in ${fmt(toCall)}` : `Pagar ${fmt(toCall)}`) : "Check";
       $("bCall").dataset.t = toCall > 0 ? "call" : "check";
-      const max = me.bet + me.stack, min = Math.min(max, S.currentBet + Math.max(S.minRaise, S.cfg.bb));
+      const max = me.bet + me.stack, min = Math.min(max, S.currentBet + Math.max(S.minRaise, blindsFor(S.cfg, S.hand).bb));
       const canRaise = max > S.currentBet;
       $("bRaise").hidden = !canRaise;
       $("bRaise").textContent = S.currentBet ? "Aumentar" : "Apostar";
@@ -944,7 +948,7 @@ function render() {
         [-bg, -sm, sm, bg].forEach((d, k) => { const b = document.querySelectorAll(".sbtns button")[k]; b.dataset.s = d; b.textContent = (d < 0 ? "−" : "+") + Math.abs(d); });
         $("raiseVal").textContent = fmt(raiseAmt);
         $("raiseLbl").textContent = S.currentBet ? "Aumentar para (total na rodada)" : "Apostar";
-        if (S.currentBet === 0) $("raiseLbl").textContent = `Apostar (mínimo ${fmt(Math.min(max, S.cfg.bb))}, o big blind)`;
+        if (S.currentBet === 0) $("raiseLbl").textContent = `Apostar (mínimo ${fmt(Math.min(max, blindsFor(S.cfg, S.hand).bb))}, o big blind)`;
         $("bRaiseOk").classList.toggle("inferno", raiseAmt >= max);
         $("bRaiseOk").textContent = raiseAmt >= max ? `🔥 All-in ${fmt(raiseAmt)} 🔥` : (S.currentBet ? `Aumentar para ${fmt(raiseAmt)}` : `Apostar ${fmt(raiseAmt)}`);
       }
@@ -1143,9 +1147,9 @@ function showdownAnim() {
   fx("", `<div class="t">Showdown</div><div class="fan">${[0, .08, .16, .24].map(d => `<div class="c" style="--d:${d}s"><i class="front" style="transform:none;animation:none"><span>♠<b>♥</b><br><b>♦</b>♣</span></i></div>`).join("")}</div>
     <div class="sub">Mostrem as cartas!</div>`, 2100);
 }
-function newHandAnim(n, sb, bb) {
+function newHandAnim(n, sb, bb, up) {
   fx("new", `<div class="t">Mão #${n}</div><div class="shuf">${backCard()}${backCard()}${backCard()}</div>
-    <div class="sub">Blinds ${fmt(sb)}/${fmt(bb)} · embaralha e distribui!</div>`, 1900);
+    <div class="sub">${up ? `<span style="color:#ff9a3c">⬆️ Blinds subiram!</span><br>` : ""}Blinds ${fmt(sb)}/${fmt(bb)} · embaralha e distribui!</div>`, 1900);
 }
 function winAnim(ws) {
   const txt = ws.map(w => `${esc(w.name)} <span style="color:var(--gold)">+${fmt(w.gain)}</span>`).join("<br>");
@@ -1181,7 +1185,7 @@ function knock() {
 // compara o estado anterior com o novo e dispara as animações certas
 function animate(prev, cur) {
   if (!prev || !cur) return;
-  if (cur.hand !== prev.hand && cur.phase === "preflop") newHandAnim(cur.hand, cur.cfg.sb, cur.cfg.bb);
+  if (cur.hand !== prev.hand && cur.phase === "preflop") { const b = blindsFor(cur.cfg, cur.hand); newHandAnim(cur.hand, b.sb, b.bb, cur.hand === 6 || cur.hand === 11); }
   if (cur.hand === prev.hand) {
     if (cur.seats.some(p => { const o = prev.seats.find(q => q.id === p.id); return p.last === "Check" && o && o.last !== "Check"; }) && cur.hostId === myId) knock();   // só o celular do dealer faz o som
     cur.seats.forEach(p => { const o = prev.seats.find(q => q.id === p.id); if (o && o.inHand && !o.allIn && p.allIn && p.inHand) allinAnim(p.name, p.total); });
