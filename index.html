@@ -142,9 +142,10 @@
   #dealer { border-color: #3b7f62; }
   #dealer h2 { color: var(--gold); }
   .pot { padding: 10px; border-radius: 12px; background: rgba(0,0,0,.2); margin-bottom: 8px; }
-  .pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .pick button { padding: 8px 12px; font-size: 14px; border-radius: 999px; background: #1b5e45; }
-  .pick button.on { background: var(--gold); color: var(--gold-ink); }
+  .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+  .pick button { padding: 18px 10px; font-size: 19px; border-radius: 14px; background: #1b5e45; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick button.on { background: var(--gold); color: var(--gold-ink); border-color: #fff3c4; }
+  .pick button.on::before { content: "✓ "; }
   details summary { cursor: pointer; color: var(--mut); font-size: 14px; padding: 6px 0; }
   .adm { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
   .adm .arr { padding: 12px 0; width: 42px; flex: none; font-size: 17px; background: #1b5e45; }
