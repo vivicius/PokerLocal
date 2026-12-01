@@ -1144,7 +1144,7 @@ function animate(prev, cur) {
   if (!prev || !cur) return;
   if (cur.hand !== prev.hand && cur.phase === "preflop") newHandAnim(cur.hand, cur.cfg.sb, cur.cfg.bb);
   if (cur.hand === prev.hand) {
-    if (cur.seats.some(p => { const o = prev.seats.find(q => q.id === p.id); return p.last === "Check" && o && o.last !== "Check"; })) knock();
+    if (cur.seats.some(p => { const o = prev.seats.find(q => q.id === p.id); return p.last === "Check" && o && o.last !== "Check"; }) && cur.hostId === myId) knock();   // só o celular do dealer faz o som
     cur.seats.forEach(p => { const o = prev.seats.find(q => q.id === p.id); if (o && o.inHand && !o.allIn && p.allIn && p.inHand) allinAnim(p.name, p.total); });
     if (STREETS.indexOf(cur.phase) === STREETS.indexOf(prev.phase) + 1 && cur.phase !== "preflop") dealAnim(cur.phase);
     if (cur.phase === "showdown" && prev.phase !== "showdown") showdownAnim();
