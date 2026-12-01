@@ -679,6 +679,15 @@ function apply(s, a) {
       endHand();
       break;
     }
+    case "reset": {   // fim de jogo: todo mundo volta com as fichas iniciais
+      host();
+      if (s.phase !== "idle") throw "Termina a mão antes de recomeçar";
+      s.seats = s.seats.filter(p => !p.gone);
+      s.seats.forEach(p => Object.assign(p, { ...SEAT, id: p.id, name: p.name, stack: s.cfg.start }));
+      Object.assign(s, { hand: 0, btnId: null, sbId: null, bbId: null });
+      log(`🔄 Jogo recomeçado · todo mundo com ${fmt(s.cfg.start)} fichas`);
+      break;
+    }
     case "cfg": {
       host();
       const sb = int(a.sb, "Small blind"), bb = int(a.bb, "Big blind"), start = int(a.start, "Fichas iniciais");
@@ -942,7 +951,8 @@ function renderDealer(turnP) {
   if (S.phase === "idle") {
     const n = S.seats.filter(p => !p.gone && p.stack > 0).length;
     h = `<button class="gold" data-d="start" style="width:100%;font-size:18px" ${n < 2 ? "disabled" : ""}>Começar mão #${S.hand + 1}</button>
-      <div class="mut" style="margin-top:6px">${n < 2 ? "Precisa de pelo menos 2 jogadores com fichas." : `${n} jogadores na mão. O botão do dealer gira sozinho e os blinds saem automático.`}</div>`;
+      ${n < 2 && S.hand > 0 ? `<button class="blue" data-d="reset" style="width:100%;font-size:18px;margin-top:8px">🔄 Recomeçar o jogo (todo mundo com ${fmt(S.cfg.start)})</button>` : ""}
+      <div class="mut" style="margin-top:6px">${n < 2 ? (S.hand > 0 ? "Acabaram as fichas! Recomeça o jogo ou dá rebuy pra alguém." : "Precisa de pelo menos 2 jogadores com fichas.") : `${n} jogadores na mão. O botão do dealer gira sozinho e os blinds saem automático.`}</div>`;
   } else if (S.phase === "showdown") {
     const ps = pots(S);
     h = ps.map((pt, i) => {
@@ -1017,6 +1027,7 @@ $("dMain").onclick = e => {
   }
   const d = b.dataset.d;
   if (d === "payout") act({ type: "payout", winners: picks }).then(ok => { if (ok) picks = {}; });
+  else if (d === "reset") ask(`Recomeçar o jogo? Todo mundo volta com ${fmt(S.cfg.start)} fichas.`).then(ok => { if (ok) act({ type: "reset" }); });
   else if (d) act({ type: d });
 };
 $("bEnd").onclick = async () => { if (await ask("Encerrar as apostas e ir direto pro showdown?")) act({ type: "end" }); };
