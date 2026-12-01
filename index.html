@@ -48,6 +48,14 @@
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
   /* lobby */
+  .orline { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; margin: 4px 0; }
+  .orline::before, .orline::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.12); }
+  .presets { display: grid; gap: 8px; }
+  .presets button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 13px 14px; background: rgba(0,0,0,.22);
+    border: 1px solid var(--line); font-weight: 400; }
+  .presets button b { display: block; font-size: 16px; }
+  .presets button small { color: var(--mut); font-size: 12.5px; }
+  .presets .ic { font-size: 26px; flex: none; }
   #createBox[hidden] { display: none !important; }
   #lobby { padding-top: 8vh; }
   .logo { font-family: var(--display); font-size: 42px; font-weight: 700; text-align: center; letter-spacing: -.02em; }
@@ -300,6 +308,8 @@ const FIREBASE_CONFIG = {
       </div>
       <label class="ck"><input type="checkbox" id="cPlay" checked> Eu também jogo</label>
       <button class="gold" id="bCreate">Criar mesa (você vira o dealer)</button>
+      <div class="orline">ou escolhe a duração</div>
+      <div class="presets" id="presets"></div>
     </div>
   </div>
 </main>
@@ -510,7 +520,7 @@ const SEAT = { stack: 0, bet: 0, total: 0, folded: false, allIn: false, acted: f
 function norm(s) {
   if (!s) return null;
   return {
-    hostId: s.hostId, cfg: { start: 1000, sb: 5, bb: 10, ...(s.cfg || {}) },
+    hostId: s.hostId, cfg: { start: 1000, sb: 5, bb: 10, every: 5, cap: 3, ...(s.cfg || {}) },
     seats: arr(s.seats).map(p => ({ ...SEAT, ...p })),
     phase: s.phase || "idle", hand: s.hand || 0, btnId: s.btnId || null, sbId: s.sbId || null, bbId: s.bbId || null,
     toAct: s.toAct || null, closed: !!s.closed, hold: !!s.hold, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
@@ -518,8 +528,12 @@ function norm(s) {
   };
 }
 
-// blinds sobem sozinhos: mãos 1-5 = base, 6-10 = dobro, 11+ = triplo (5/10 → 10/20 → 15/30)
-const blindsFor = (cfg, hand) => { const m = hand <= 5 ? 1 : hand <= 10 ? 2 : 3; return { sb: cfg.sb * m, bb: cfg.bb * m }; };
+// blinds sobem sozinhos: a cada `every` mãos somam mais um blind inicial, até `cap` vezes (padrão 5/10 → 10/20 → 15/30)
+const blindsFor = (cfg, hand) => {
+  const m = Math.min(cfg.cap || 3, 1 + Math.floor(Math.max(0, hand - 1) / (cfg.every || 5)));
+  return { sb: cfg.sb * m, bb: cfg.bb * m };
+};
+const blindsUp = (cfg, hand) => hand > 1 && blindsFor(cfg, hand).bb !== blindsFor(cfg, hand - 1).bb;
 const inPlay = p => p.inHand && !p.folded;
 const canAct = p => p.inHand && !p.folded && !p.allIn;
 const potTotal = s => s.seats.reduce((t, p) => t + p.total, 0);
@@ -670,7 +684,7 @@ function apply(s, a) {
       put(sb, bl.sb); sb.last = `SB ${fmt(sb.bet)}`;
       put(bb, bl.bb); bb.last = `BB ${fmt(bb.bet)}`;
       s.currentBet = Math.max(sb.bet, bb.bet); s.minRaise = bl.bb;
-      if (s.hand === 6 || s.hand === 11) log(`⬆️ Blinds subiram pra ${fmt(bl.sb)}/${fmt(bl.bb)}`);
+      if (blindsUp(s.cfg, s.hand)) log(`⬆️ Blinds subiram pra ${fmt(bl.sb)}/${fmt(bl.bb)}`);
       log(`══ Mão #${s.hand} · dealer ${btn.name} · blinds ${fmt(bl.sb)}/${fmt(bl.bb)} ══`);
       const able = s.seats.filter(canAct);
       if (!able.length || (able.length === 1 && able[0].bet >= s.currentBet)) closeRound(); // blinds já puseram todo mundo all-in
@@ -727,7 +741,7 @@ function apply(s, a) {
       host();
       const sb = int(a.sb, "Small blind"), bb = int(a.bb, "Big blind"), start = int(a.start, "Fichas iniciais");
       if (!bb || sb > bb) throw "Big blind tem que ser maior ou igual ao small";
-      s.cfg = { sb, bb, start }; log(`Blinds agora ${fmt(sb)}/${fmt(bb)}`); break;
+      s.cfg = { ...s.cfg, sb, bb, start }; log(`Blinds agora ${fmt(sb)}/${fmt(bb)}`); break;
     }
     case "adjust": {
       host();
@@ -853,22 +867,37 @@ $("bJoin").onclick = async () => {
 };
 $("nameIn").onkeydown = e => { if (e.key === "Enter") (mesaExiste ? $("bJoin") : $("bCreate")).click(); };
 
-$("bCreate").onclick = async () => {
+// duração ≈ 2 min por mão na mesa física
+const PRESETS = [
+  { ic: "⚡", nome: "Rápido · ~15 min", start: 100, sb: 5, bb: 10, every: 3, cap: 6 },
+  { ic: "⏱️", nome: "Médio · ~30 min", start: 200, sb: 5, bb: 10, every: 5, cap: 6 },
+  { ic: "🌙", nome: "Longo · ~1 hora", start: 500, sb: 5, bb: 10, every: 8, cap: 8 },
+];
+$("presets").innerHTML = PRESETS.map((p, i) => `<button data-i="${i}"><span class="ic">${p.ic}</span><span><b>${p.nome}</b>
+  <small>${p.start} fichas · blinds ${p.sb}/${p.bb} · sobem a cada ${p.every} mãos (até ${p.sb * p.cap}/${p.bb * p.cap})</small></span></button>`).join("");
+$("presets").onclick = e => { const b = e.target.closest("[data-i]"); if (b) createRoom(PRESETS[b.dataset.i], b.querySelector("b").textContent); };
+
+$("bCreate").onclick = () => createRoom({
+  start: parseInt($("cStart").value, 10), sb: parseInt($("cSb").value, 10), bb: parseInt($("cBb").value, 10), every: 5, cap: 3,
+});
+
+async function createRoom(c, label) {
   const name = $("nameIn").value.trim(), plays = $("cPlay").checked;
   if (plays && !name) { $("nameIn").focus(); return toast("Coloca seu nome lá em cima"); }
-  const start = parseInt($("cStart").value, 10), sb = parseInt($("cSb").value, 10), bb = parseInt($("cBb").value, 10);
+  const { start, sb, bb, every, cap } = c;
   if (!(start > 0 && sb >= 0 && bb > 0 && sb <= bb)) return toast("Confere fichas e blinds");
   if (name) store.set("pokerName", name);
-  const s = { hostId: myId, cfg: { start, sb, bb }, seats: [], phase: "idle", hand: 0, log: [], undo: [] };
-  s.log = [{ t: new Date().toTimeString().slice(0, 5), m: `Mesa criada · blinds ${fmt(sb)}/${fmt(bb)} · ${fmt(start)} fichas cada` }];
+  const s = { hostId: myId, cfg: { start, sb, bb, every, cap }, seats: [], phase: "idle", hand: 0, log: [], undo: [] };
+  s.log = [{ t: new Date().toTimeString().slice(0, 5), m: `Mesa criada${label ? " · " + label : ""} · blinds ${fmt(sb)}/${fmt(bb)} · ${fmt(start)} fichas cada` }];
   if (plays) s.seats.push({ ...SEAT, id: myId, name, stack: start });
-  $("bCreate").disabled = true;
+  const btns = [$("bCreate"), ...document.querySelectorAll("#presets button")];
+  btns.forEach(b => b.disabled = true);
   const res = await db.ref(`mesas/${MESA}/jogo`).transaction(cur => cur ? undefined : s, undefined, false).catch(() => null);
-  $("bCreate").disabled = false;
+  btns.forEach(b => b.disabled = false);
   if (res && res.committed) return enterRoom(MESA);
   if (res && res.snapshot.exists()) { lobbyMode(true); return toast("Alguém acabou de criar a mesa — é só entrar"); }
   toast("Não consegui criar a mesa, tenta de novo");
-};
+}
 
 // ================================================================
 //  tela da sala
@@ -887,7 +916,7 @@ function render() {
   $("potVal").textContent = fmt(pot);
   const turnP = seatOf(S.toAct);
   const nb = blindsFor(S.cfg, S.hand + 1);
-  $("potSub").textContent = S.phase === "idle" ? `Próxima mão: blinds ${fmt(nb.sb)}/${fmt(nb.bb)}` + (S.hand + 1 === 6 || S.hand + 1 === 11 ? " ⬆️ subiu!" : "")
+  $("potSub").textContent = S.phase === "idle" ? `Próxima mão: blinds ${fmt(nb.sb)}/${fmt(nb.bb)}` + (blindsUp(S.cfg, S.hand + 1) ? " ⬆️ subiu!" : "")
     : turnP ? `Vez de ${turnP.name}` + (S.currentBet ? ` · aposta atual ${fmt(S.currentBet)}` : "")
     : S.phase === "showdown" ? "Dealer escolhendo o vencedor" : "Esperando o dealer";
 
@@ -1185,7 +1214,7 @@ function knock() {
 // compara o estado anterior com o novo e dispara as animações certas
 function animate(prev, cur) {
   if (!prev || !cur) return;
-  if (cur.hand !== prev.hand && cur.phase === "preflop") { const b = blindsFor(cur.cfg, cur.hand); newHandAnim(cur.hand, b.sb, b.bb, cur.hand === 6 || cur.hand === 11); }
+  if (cur.hand !== prev.hand && cur.phase === "preflop") { const b = blindsFor(cur.cfg, cur.hand); newHandAnim(cur.hand, b.sb, b.bb, blindsUp(cur.cfg, cur.hand)); }
   if (cur.hand === prev.hand) {
     if (cur.seats.some(p => { const o = prev.seats.find(q => q.id === p.id); return p.last === "Check" && o && o.last !== "Check"; }) && cur.hostId === myId) knock();   // só o celular do dealer faz o som
     cur.seats.forEach(p => { const o = prev.seats.find(q => q.id === p.id); if (o && o.inHand && !o.allIn && p.allIn && p.inHand) allinAnim(p.name, p.total); });
