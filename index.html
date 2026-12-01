@@ -520,7 +520,7 @@ const SEAT = { stack: 0, bet: 0, total: 0, folded: false, allIn: false, acted: f
 function norm(s) {
   if (!s) return null;
   return {
-    hostId: s.hostId, cfg: { start: 1000, sb: 5, bb: 10, every: 5, cap: 3, ...(s.cfg || {}) },
+    hostId: s.hostId, cfg: { start: 1000, sb: 5, bb: 10, every: 5, cap: 1, ...(s.cfg || {}) },
     seats: arr(s.seats).map(p => ({ ...SEAT, ...p })),
     phase: s.phase || "idle", hand: s.hand || 0, btnId: s.btnId || null, sbId: s.sbId || null, bbId: s.bbId || null,
     toAct: s.toAct || null, closed: !!s.closed, hold: !!s.hold, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
@@ -530,7 +530,7 @@ function norm(s) {
 
 // blinds sobem sozinhos: a cada `every` mãos somam mais um blind inicial, até `cap` vezes (padrão 5/10 → 10/20 → 15/30)
 const blindsFor = (cfg, hand) => {
-  const m = Math.min(cfg.cap || 3, 1 + Math.floor(Math.max(0, hand - 1) / (cfg.every || 5)));
+  const m = Math.min(cfg.cap || 1, 1 + Math.floor(Math.max(0, hand - 1) / (cfg.every || 5)));
   return { sb: cfg.sb * m, bb: cfg.bb * m };
 };
 const blindsUp = (cfg, hand) => hand > 1 && blindsFor(cfg, hand).bb !== blindsFor(cfg, hand - 1).bb;
@@ -878,7 +878,7 @@ $("presets").innerHTML = PRESETS.map((p, i) => `<button data-i="${i}"><span clas
 $("presets").onclick = e => { const b = e.target.closest("[data-i]"); if (b) createRoom(PRESETS[b.dataset.i], b.querySelector("b").textContent); };
 
 $("bCreate").onclick = () => createRoom({
-  start: parseInt($("cStart").value, 10), sb: parseInt($("cSb").value, 10), bb: parseInt($("cBb").value, 10), every: 5, cap: 3,
+  start: parseInt($("cStart").value, 10), sb: parseInt($("cSb").value, 10), bb: parseInt($("cBb").value, 10), every: 5, cap: 1,   // manual: blinds fixos
 });
 
 async function createRoom(c, label) {
