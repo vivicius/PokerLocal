@@ -188,7 +188,7 @@
   @keyframes dealPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   @keyframes dealFade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
   #deal .sub { font-size: 18px; font-weight: 700; color: var(--txt); text-align: center; animation: dealPop .45s .15s cubic-bezier(.2,1.4,.4,1) both; }
-  #deal.allin { background: radial-gradient(circle at 50% 45%, rgba(229,72,77,.55), rgba(40,4,6,.92) 70%); animation: dealFade var(--ms, 2.3s) ease forwards, shake .5s .1s; }
+  #deal.allin { inset: -40px; background-color: #28040a; background-image: radial-gradient(circle at 50% 45%, rgba(229,72,77,.55), rgba(40,4,6,.92) 70%); animation: dealFade var(--ms, 2.3s) ease forwards, shake .5s .1s; }
   #deal.allin .t { font-size: min(72px, 19vw); color: #fff; text-shadow: 0 0 24px #e5484d, 0 0 60px #e5484d; animation: slam .5s cubic-bezier(.2,1.6,.4,1) both; }
   #deal.win .t { font-size: 34px; }
   #deal.win .trophy { font-size: 74px; animation: slam .6s cubic-bezier(.2,1.6,.4,1) both; }
