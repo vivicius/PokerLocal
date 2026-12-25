@@ -300,6 +300,7 @@ const FIREBASE_CONFIG = {
     <div id="lobbyMsg" class="mut" style="text-align:center">Procurando a mesa…</div>
     <label class="field"><span>Seu nome</span><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Ex.: Vini"></label>
     <button class="gold" id="bJoin" hidden>Entrar na mesa</button>
+    <button class="ghost" id="bKillLobby" hidden>Encerrar a mesa atual</button>
     <div id="createBox" hidden style="display:grid;gap:10px">
       <div class="grid3">
         <label class="field"><span>Fichas iniciais</span><input id="cStart" type="number" inputmode="numeric" value="200"></label>
@@ -395,6 +396,7 @@ const FIREBASE_CONFIG = {
   </section>
 
   <button class="ghost" id="bLeave" style="width:100%;margin-top:12px">Sair da mesa</button>
+  <button class="ghost" id="bKill" style="width:100%;margin-top:8px">Encerrar mesa para todos</button>
 </main>
 
 <dialog id="askDlg">
@@ -524,7 +526,7 @@ function norm(s) {
     seats: arr(s.seats).map(p => ({ ...SEAT, ...p })),
     phase: s.phase || "idle", hand: s.hand || 0, btnId: s.btnId || null, sbId: s.sbId || null, bbId: s.bbId || null,
     toAct: s.toAct || null, closed: !!s.closed, hold: !!s.hold, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
-    log: arr(s.log), undo: arr(s.undo),
+    log: arr(s.log), undo: arr(s.undo), lastAt: s.lastAt || 0,
   };
 }
 
@@ -799,7 +801,7 @@ async function act(a) {
       err = null;
       const s = norm(cur);
       if (!s) { err = "A mesa foi encerrada"; return null; }
-      try { return apply(s, a); } catch (e) { err = typeof e === "string" ? e : (console.error(e), "Erro"); return; }
+      try { return touch(apply(s, a)); } catch (e) { err = typeof e === "string" ? e : (console.error(e), "Erro"); return; }
     }, undefined, false);
     if (!r.committed || !r.snapshot.exists()) { toast(err || "Não deu, tenta de novo"); return false; }
     if (navigator.vibrate) navigator.vibrate(15);
@@ -816,7 +818,7 @@ function enterRoom(code) {
     const prev = S;
     S = norm(snap.val()); loaded = true;
     animate(prev, S);
-    if (!S) { toast(loadedOnce ? "O dealer encerrou a mesa" : "A mesa foi encerrada"); return leaveRoom(); }
+    if (!S) { toast("A mesa foi encerrada"); return leaveRoom(); }
     loadedOnce = true;
     render();
   }, e => { console.error(e); toast("Sem permissão no Firebase"); });
@@ -833,6 +835,40 @@ function leaveRoom() {
 if (db) db.ref(".info/connected").on("value", s => $("conn").classList.toggle("on", !!s.val()));
 
 // ================================================================
+//  encerrar a mesa (qualquer um) e expirar mesa parada
+// ================================================================
+const IDLE_MS = 60 * 60 * 1000;   // 1 hora sem nenhuma ação
+let clockSkew = 0, connected = false;
+const now = () => Date.now() + clockSkew;   // relógio do servidor: celular com hora errada não derruba mesa
+const touch = s => (s.lastAt = now(), s);
+if (db) {
+  db.ref(".info/serverTimeOffset").on("value", s => clockSkew = s.val() || 0);
+  db.ref(".info/connected").on("value", s => { connected = !!s.val(); if (connected) sweep(); });
+}
+
+async function sweep() {
+  if (!db || !connected) return;
+  const r = db.ref(`mesas/${MESA}/jogo`);
+  const cur = (await r.get().catch(() => null))?.val();
+  if (!cur || (cur.lastAt && now() - cur.lastAt < IDLE_MS)) return;
+  // confere de novo no servidor: se alguém jogou nesse meio tempo, a mesa fica
+  await r.transaction(c => {
+    if (!c) return null;
+    if (!c.lastAt) return touch(c);   // mesa criada antes dessa regra: começa a contar agora
+    return now() - c.lastAt < IDLE_MS ? undefined : null;
+  }, undefined, false).catch(e => console.error(e));
+}
+setInterval(sweep, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sweep(); });
+
+async function killTable() {
+  if (!(await ask("Encerrar a mesa atual? Ela some pra todo mundo e as fichas são zeradas."))) return;
+  if (room) leaveRoom();
+  await db.ref(`mesas/${MESA}`).remove().catch(() => toast("Não consegui apagar a mesa"));
+}
+$("bKill").onclick = $("bKillLobby").onclick = killTable;
+
+// ================================================================
 //  lobby
 // ================================================================
 $("nameIn").value = store.get("pokerName") || "";
@@ -842,7 +878,7 @@ let mesaExiste = null;
 function lobbyMode(exists) {
   mesaExiste = exists;
   $("lobbyMsg").textContent = exists ? "Tem uma mesa rolando! Coloca seu nome e entra." : "Nenhuma mesa aberta. Cria uma e chama a galera.";
-  $("bJoin").hidden = !exists; $("createBox").hidden = exists;
+  $("bJoin").hidden = $("bKillLobby").hidden = !exists; $("createBox").hidden = exists;
 }
 
 async function joinRoom(code, name) {
@@ -853,7 +889,7 @@ async function joinRoom(code, name) {
     const s = norm(cur);
     // sem cache local o 1º palpite vem null: devolver null força o servidor a rodar de novo com o valor real
     if (!s) { err = "A mesa foi encerrada"; return null; }
-    try { return apply(s, { type: "join", name, by: myId }); } catch (e) { err = String(e); return; }
+    try { return touch(apply(s, { type: "join", name, by: myId })); } catch (e) { err = String(e); return; }
   }, undefined, false).catch(() => ({ committed: false }));
   if (!res.committed || !res.snapshot.exists()) { toast(err || "Não consegui entrar"); return false; }
   enterRoom(code); return true;
@@ -892,6 +928,7 @@ async function createRoom(c, label) {
   if (plays) s.seats.push({ ...SEAT, id: myId, name, stack: start });
   const btns = [$("bCreate"), ...document.querySelectorAll("#presets button")];
   btns.forEach(b => b.disabled = true);
+  touch(s);
   const res = await db.ref(`mesas/${MESA}/jogo`).transaction(cur => cur ? undefined : s, undefined, false).catch(() => null);
   btns.forEach(b => b.disabled = false);
   if (res && res.committed) return enterRoom(MESA);
@@ -909,6 +946,7 @@ function render() {
   const me = seatOf(myId), isHost = S.hostId === myId;
   $("bLeave").textContent = isHost ? "Encerrar mesa" : "Sair da mesa";
   $("logCard").hidden = !isHost;
+  $("bKill").hidden = isHost;   // o dealer já encerra pelo botão de cima
   const live = STREETS.includes(S.phase);
   const pot = potTotal(S);
 
