@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:title" content="Poker Fichas">
+<meta property="og:title" content="Poker e Blackjack Fichas">
 <meta property="og:description" content="Entra na mesa e joga sem fichas físicas">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&family=Bungee&display=swap">
@@ -63,6 +63,28 @@
   .tag { text-align: center; color: var(--mut); margin-top: 2px; }
   .field { display: grid; gap: 6px; }
   .field > span { font-size: 13px; color: var(--mut); }
+
+  [hidden] { display: none !important; }
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .games button { padding: 16px 8px 13px; background: rgba(0,0,0,.22); border: 2px solid var(--line); font-family: var(--display); font-size: 19px; }
+  .games button span { display: block; font-size: 28px; line-height: 1.2; letter-spacing: .04em; }
+  .games button i { font-style: normal; color: #ff7a7e; }
+  .games button.on { border-color: var(--gold); background: rgba(242,193,78,.13); color: var(--gold); }
+
+  /* blackjack */
+  .bjAmt { display: table; margin: 2px auto 10px; padding: 0 10px; background: none; border-radius: 0; border-bottom: 2px dashed rgba(242,193,78,.35);
+    font-family: var(--display); font-size: 40px; line-height: 1.2; color: var(--gold); }
+  .chips { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .chips button { width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 5px dashed rgba(255,255,255,.85); font-family: var(--display); font-size: 17px; color: #fff;
+    background: var(--c); box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  .tot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tot button { padding: 15px 4px; font-family: var(--display); font-size: 21px; background: #1b5e45; }
+  .tot button small { font-size: 13px; font-weight: 700; }
+  .tot button.gold { background: var(--gold); }
+  .bjLbl { font-size: 13px; color: var(--mut); margin: 12px 0 6px; }
+  .bjWide { width: 100%; font-size: 17px; margin-top: 8px; }
+  .av.bank { background: var(--gold); }
+  .up { color: var(--ok); } .down { color: #ff8a8d; }
 
   /* sala */
   #top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -293,7 +315,7 @@ const FIREBASE_CONFIG = {
 
 <!-- ================= LOBBY ================= -->
 <main id="lobby" hidden>
-  <div class="logo">Poker <span>Fichas</span></div>
+  <div class="logo"><b id="logoGame">Poker</b> <span>Fichas</span></div>
   <div class="tag">Sem fichas na mesa. Cada um no seu celular.</div>
 
   <div class="card" style="margin-top:28px;display:grid;gap:12px">
@@ -302,14 +324,18 @@ const FIREBASE_CONFIG = {
     <button class="gold" id="bJoin" hidden>Entrar na mesa</button>
     <button class="ghost" id="bKillLobby" hidden>Encerrar a mesa atual</button>
     <div id="createBox" hidden style="display:grid;gap:10px">
-      <div class="grid3">
-        <label class="field"><span>Fichas iniciais</span><input id="cStart" type="number" inputmode="numeric" value="200"></label>
-        <label class="field"><span>Small blind</span><input id="cSb" type="number" inputmode="numeric" value="5"></label>
-        <label class="field"><span>Big blind</span><input id="cBb" type="number" inputmode="numeric" value="10"></label>
+      <div class="games" id="games">
+        <button data-g="poker"><span>A♠ K♠</span>Poker</button>
+        <button data-g="bj"><span>A♠ <i>J♥</i></span>Blackjack</button>
       </div>
-      <label class="ck"><input type="checkbox" id="cPlay" checked> Eu também jogo</label>
+      <div class="grid2">
+        <label class="field"><span>Fichas iniciais</span><input id="cStart" type="number" inputmode="numeric" value="200"></label>
+        <label class="field" id="cSbBox"><span>Small blind</span><input id="cSb" type="number" inputmode="numeric" value="5"></label>
+        <label class="field"><span id="cBbLbl">Big blind</span><input id="cBb" type="number" inputmode="numeric" value="10"></label>
+      </div>
+      <label class="ck"><input type="checkbox" id="cPlay" checked> <span id="cPlayLbl">Eu também jogo</span></label>
       <button class="gold" id="bCreate">Criar mesa (você vira o dealer)</button>
-      <div class="orline">ou escolhe a duração</div>
+      <div class="orline" id="orline">ou escolhe a duração</div>
       <div class="presets" id="presets"></div>
     </div>
   </div>
@@ -360,23 +386,26 @@ const FIREBASE_CONFIG = {
       </div>
       <button class="ghost" id="bFold">Largar</button>
     </div>
+    <div id="bjActs" hidden></div>
     <div class="row" style="margin-top:10px">
     </div>
   </section>
 
+  <button class="gold" id="bSit" style="width:100%;margin-top:12px" hidden>Sentar e jogar</button>
+
   <!-- painel do dealer -->
   <section class="card" id="dealer" hidden>
-    <h2>🎩 Você é o dealer</h2>
+    <h2 id="dTitle">🎩 Você é o dealer</h2>
     <div id="dMain"></div>
     <div class="grid2" style="margin-top:8px">
       <button class="ghost" id="bEnd">Encerrar mão</button>
       <button class="ghost" id="bUndo">↶ Desfazer</button>
     </div>
     <details style="margin-top:8px">
-      <summary>Blinds, fichas e jogadores</summary>
-      <div class="grid3" style="margin-top:8px">
-        <label class="field"><span>Small</span><input id="sSb" type="number" inputmode="numeric"></label>
-        <label class="field"><span>Big</span><input id="sBb" type="number" inputmode="numeric"></label>
+      <summary id="dSum">Blinds, fichas e jogadores</summary>
+      <div class="grid2" style="margin-top:8px">
+        <label class="field" id="sSbBox"><span>Small</span><input id="sSb" type="number" inputmode="numeric"></label>
+        <label class="field"><span id="sBbLbl">Big</span><input id="sBb" type="number" inputmode="numeric"></label>
         <label class="field"><span>Iniciais</span><input id="sStart" type="number" inputmode="numeric"></label>
       </div>
       <button id="bCfg" style="width:100%;margin-top:8px">Salvar blinds</button>
@@ -437,6 +466,7 @@ const FIREBASE_CONFIG = {
   <div class="tabs">
     <button data-tab="regras">Regras básicas</button>
     <button data-tab="maos">Ordem das mãos</button>
+    <button data-tab="bj">Regras do Blackjack</button>
     <button class="x" id="helpX" aria-label="Fechar">✕</button>
   </div>
   <div class="hbody" id="tab-regras">
@@ -470,6 +500,35 @@ const FIREBASE_CONFIG = {
     <h3>Dica de iniciante</h3>
     <p>Largar mão ruim é normal, ninguém joga todas. Na aba <b>Ordem das mãos</b> dá pra ver o que é bom.</p>
   </div>
+  <div class="hbody" id="tab-bj" hidden>
+    <h3 style="margin-top:8px">O objetivo</h3>
+    <p>Chegar mais perto de <b>21</b> que a banca, sem passar. Cada um joga <b>só contra a banca</b>, não contra os outros.</p>
+    <h3>Quanto vale cada carta</h3>
+    <ul>
+      <li><b>2 a 10</b>: o número da carta.</li>
+      <li><b>J, Q e K</b>: 10.</li>
+      <li><b>Ás</b>: 11, ou 1 se com 11 você passar de 21.</li>
+    </ul>
+    <h3>A mão</h3>
+    <ul>
+      <li>Todo mundo aposta no celular. A banca fecha as apostas e dá <b>2 cartas pra cada um</b>. Pra ela, uma aberta e uma fechada.</li>
+      <li>Na sua vez, peça cartas em voz alta. Quando parar, toque no <b>total</b> que você fez.</li>
+      <li>Passou de 21? Toque em <b>Estourei</b>: a aposta já é da banca, mesmo que ela estoure depois.</li>
+      <li>No fim a banca abre a carta dela, <b>compra até 16 e para a partir do 17</b>. Ela toca no resultado e o site paga todo mundo.</li>
+    </ul>
+    <h3>Jogadas especiais</h3>
+    <ul>
+      <li><b>Blackjack</b>: Ás + carta que vale 10 logo nas 2 primeiras. Ganha de qualquer 21 comum. Pode marcar sem esperar a vez.</li>
+      <li><b>Dobrar</b>: com as 2 primeiras cartas, dobra a aposta e recebe <b>só mais uma</b>. Depois marque o total.</li>
+      <li><b>Dividir</b>: com 2 cartas de mesmo valor, vira duas mãos, cada uma com a sua aposta. 21 depois de dividir não conta como Blackjack.</li>
+    </ul>
+    <h3>Quanto paga</h3>
+    <ul>
+      <li><b>Vitória</b>: apostou 10, ganha 10.</li>
+      <li><b>Blackjack</b>: paga 3 pra 2. Apostou 10, ganha 15.</li>
+      <li><b>Empate</b>: a aposta volta.</li>
+    </ul>
+  </div>
   <div class="hbody" id="tab-maos" hidden>
     <p class="mut" style="margin-top:8px">Da mais forte (1) pra mais fraca (10). As cartas apagadas não fazem parte da combinação.</p>
     <div id="handsList"></div>
@@ -496,10 +555,10 @@ function toast(msg, ok) {
   const t = $("toast"); t.textContent = msg; t.className = ok ? "ok show" : "show";
   clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "", 2400);
 }
-function ask(msg, { input = false, value = "" } = {}) {
+function ask(msg, { input = false, value = "", type = "number" } = {}) {
   return new Promise(res => {
     $("askMsg").textContent = msg;
-    $("askInput").hidden = !input; $("askInput").value = value;
+    $("askInput").hidden = !input; $("askInput").type = type; $("askInput").value = value;
     const done = v => { $("askDlg").close(); $("askYes").onclick = $("askNo").onclick = null; res(v); };
     $("askYes").onclick = () => done(input ? $("askInput").value : true);
     $("askNo").onclick = () => done(input ? null : false);
@@ -517,13 +576,14 @@ const STREETS = ["preflop", "flop", "turn", "river"];
 const STREET_NAME = { idle: "Esperando", preflop: "Pré-flop", flop: "Flop", turn: "Turn", river: "River", showdown: "Showdown" };
 const NEXT_LABEL = { preflop: "Virar o Flop", flop: "Virar o Turn", turn: "Virar o River", river: "Ir pro showdown" };
 const arr = v => Array.isArray(v) ? v.filter(Boolean) : v ? Object.values(v) : [];
-const SEAT = { stack: 0, bet: 0, total: 0, folded: false, allIn: false, acted: false, inHand: false, sitOut: false, gone: false, last: "" };
+const SEAT = { stack: 0, bet: 0, total: 0, folded: false, allIn: false, acted: false, inHand: false, sitOut: false, gone: false, last: "", hands: [], net: 0, lastBet: 0 };
 
 function norm(s) {
   if (!s) return null;
   return {
+    game: s.game || "poker", bank: s.bank || 0, bankLast: s.bankLast || "",   // bank = saldo da banca no blackjack
     hostId: s.hostId, cfg: { start: 1000, sb: 5, bb: 10, every: 5, cap: 1, ...(s.cfg || {}) },
-    seats: arr(s.seats).map(p => ({ ...SEAT, ...p })),
+    seats: arr(s.seats).map(p => ({ ...SEAT, ...p, hands: arr(p.hands) })),
     phase: s.phase || "idle", hand: s.hand || 0, btnId: s.btnId || null, sbId: s.sbId || null, bbId: s.bbId || null,
     toAct: s.toAct || null, closed: !!s.closed, hold: !!s.hold, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
     log: arr(s.log), undo: arr(s.undo), lastAt: s.lastAt || 0,
@@ -568,6 +628,100 @@ function pots(s) {
   });
   return out;
 }
+
+// ---------- blackjack: cada um contra a banca (o dealer), cartas físicas ----------
+// fases: idle (apostas abertas) → bjplay (cada um na sua vez) → bjbank (dealer diz quanto fez) → idle
+const isBJ = s => !!s && s.game === "bj";
+const openHand = p => p.hands.findIndex(h => !h.st);
+const bjOpen = p => p.inHand && !p.gone && openHand(p) >= 0;
+const canNatural = p => bjOpen(p) && p.hands.length === 1 && !p.hands[0].dbl;
+const handTxt = h => (h.st === "bj" ? "Blackjack!" : h.st === "bust" ? "Estourou" : h.st === "stand" ? (h.total <= 16 ? "Parou com 16 ou menos" : `Parou com ${h.total}`) : "Jogando") + (h.dbl ? " (dobrou)" : "");
+const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+const netTxt = n => n > 0 ? `Ganhou ${fmt(n)}` : n < 0 ? `Perdeu ${fmt(-n)}` : "Empatou";
+
+function bjSettle(s, bank, log) {   // bank: 17–21, "bust", "bj" ou null (ninguém sobrou contra a banca)
+  s.bankLast = bank === null ? "Nem precisou jogar" : bank === "bust" ? "Estourou" : bank === "bj" ? "Fez Blackjack" : `Fez ${bank}`;
+  log(`🎩 Banca: ${s.bankLast.toLowerCase()}`);
+  s.seats.filter(p => p.inHand).forEach(p => {
+    let pay = 0, staked = 0;
+    p.hands.forEach(h => {
+      staked += h.bet;
+      if (p.gone || h.st === "bust") return;
+      if (bank === "bj") { if (h.st === "bj") pay += h.bet; }
+      else if (h.st === "bj") pay += h.bet + Math.round(h.bet * 1.5);
+      else if (h.st !== "stand") return;
+      else if (bank === "bust" || h.total > bank) pay += h.bet * 2;
+      else if (h.total === bank) pay += h.bet;
+    });
+    p.stack += pay; p.net = pay - staked; s.bank -= p.net;
+    log(`${p.name}: ${netTxt(p.net).toLowerCase()}`);
+  });
+  s.seats = s.seats.filter(p => !p.gone);
+  s.seats.forEach(p => { p.last = p.inHand ? netTxt(p.net) : ""; Object.assign(p, { bet: 0, total: 0, inHand: false, hands: [] }); });
+  s.phase = "idle"; s.toAct = null;
+}
+function bjAdvance(s, log) {   // passa a vez; acabou a fila, é a banca
+  const cur = s.seats.find(p => p.id === s.toAct);
+  if (cur && bjOpen(cur)) return;
+  const nxt = nextFrom(s, s.toAct, bjOpen);
+  s.toAct = nxt ? nxt.id : null;
+  if (nxt) return;
+  if (s.seats.some(p => p.inHand && !p.gone && p.hands.some(h => h.st !== "bust"))) s.phase = "bjbank";
+  else bjSettle(s, null, log);
+}
+function bjApply(s, a, { host, isHost, seat, int, log }) {
+  switch (a.type) {
+    case "deal": {
+      host();
+      if (s.phase !== "idle") throw "Já tem uma mão rolando";
+      s.seats.forEach(p => {
+        const bet = p.gone ? 0 : Math.min(p.bet, p.stack);
+        Object.assign(p, { stack: p.stack - bet, bet, total: bet, inHand: bet > 0, hands: bet > 0 ? [{ bet, st: "", total: 0, dbl: false }] : [], net: 0, last: "" });
+      });
+      const first = nextFrom(s, s.hostId, bjOpen);
+      if (!first) throw "Ninguém apostou ainda";
+      s.hand++; s.phase = "bjplay"; s.toAct = first.id; s.bankLast = "";
+      log(`══ Mão #${s.hand} · ${s.seats.filter(p => p.inHand).map(p => `${p.name} ${fmt(p.bet)}`).join(" · ")} ══`);
+      return;
+    }
+    case "stand": case "bust": case "double": case "split": case "natural": {
+      if (s.phase !== "bjplay") throw "Não é hora de jogar";
+      const p = seat(a.id || a.by), i = openHand(p), h = p.hands[i];
+      if (p.id !== a.by && !isHost) throw "Não é sua vez";
+      if (!bjOpen(p) || i !== a.h) throw "Essa mão já foi resolvida";   // toque duplo não pode resolver a mão seguinte
+      if (a.type === "natural") {
+        if (!canNatural(p)) throw "Blackjack só com as 2 primeiras cartas";
+        h.st = "bj";
+      } else {
+        if (s.toAct !== p.id) throw "Não é sua vez";
+        if (a.type === "stand") {
+          h.total = int(a.total, "Total"); if (h.total < 4 || h.total > 21) throw "Total inválido";
+          h.st = "stand";
+        } else if (a.type === "bust") h.st = "bust";
+        else {
+          if (h.dbl) throw "Você já dobrou essa mão";
+          if (p.stack < h.bet) throw "Não tem fichas pra isso";
+          if (a.type === "split" && p.hands.length >= 4) throw "Já dividiu o máximo";
+          p.stack -= h.bet; p.bet += h.bet; p.total += h.bet;
+          if (a.type === "double") { h.bet *= 2; h.dbl = true; }
+          else p.hands.splice(i + 1, 0, { bet: h.bet, st: "", total: 0, dbl: false });
+        }
+      }
+      log(`${p.name}: ${a.type === "double" ? `dobrou pra ${fmt(h.bet)}` : a.type === "split" ? "dividiu a mão" : handTxt(h).toLowerCase()}${p.id !== a.by ? " (banca marcou)" : ""}`);
+      bjAdvance(s, log);
+      return;
+    }
+    case "bank": {
+      host();
+      if (a.v !== "bust" && a.v !== "bj" && !(a.v >= 17 && a.v <= 21)) throw "Resultado inválido";
+      if (s.phase !== "bjbank" && !(s.phase === "bjplay" && a.v === "bj")) throw "Ainda tem gente jogando";
+      bjSettle(s, a.v, log);
+      return;
+    }
+    default: throw "Ação desconhecida";
+  }
+}
+const SHARED = ["reset", "cfg", "adjust", "move", "host", "leave"];   // servem pros dois jogos
 
 function apply(s, a) {
   const by = a.by;
@@ -642,9 +796,19 @@ function apply(s, a) {
     return s;
   }
 
+  if (a.type === "bet" && isBJ(s)) {   // aposta muda à vontade até o dealer fechar; não entra no desfazer
+    if (s.phase !== "idle") throw "As apostas já fecharam";
+    const p = seat(by), amt = int(a.amt, "Aposta");
+    if (amt > p.stack) throw `Você só tem ${fmt(p.stack)}`;
+    if (amt && amt < s.cfg.bb && amt < p.stack) throw `Aposta mínima: ${fmt(s.cfg.bb)}`;
+    p.bet = amt; p.last = ""; if (amt) p.lastBet = amt;
+    return s;
+  }
+
   const snap = JSON.stringify({ ...s, undo: [], log: [] });
 
-  switch (a.type) {
+  if (isBJ(s) && !SHARED.includes(a.type)) bjApply(s, a, { host, isHost, seat, int, log });
+  else switch (a.type) {
     // ---------- ações do jogador da vez (ou o dealer por ele) ----------
     case "fold": case "check": case "call": case "raise": case "allin": {
       if (!s.toAct) throw "Não é hora de apostar";
@@ -735,13 +899,18 @@ function apply(s, a) {
       if (s.phase !== "idle") throw "Termina a mão antes de recomeçar";
       s.seats = s.seats.filter(p => !p.gone);
       s.seats.forEach(p => Object.assign(p, { ...SEAT, id: p.id, name: p.name, stack: s.cfg.start }));
-      Object.assign(s, { hand: 0, btnId: null, sbId: null, bbId: null });
+      Object.assign(s, { hand: 0, btnId: null, sbId: null, bbId: null, bank: 0, bankLast: "" });
       log(`🔄 Jogo recomeçado · todo mundo com ${fmt(s.cfg.start)} fichas`);
       break;
     }
     case "cfg": {
       host();
-      const sb = int(a.sb, "Small blind"), bb = int(a.bb, "Big blind"), start = int(a.start, "Fichas iniciais");
+      const start = int(a.start, "Fichas iniciais");
+      if (isBJ(s)) {
+        const min = int(a.bb, "Aposta mínima"); if (!min) throw "Aposta mínima inválida";
+        s.cfg = { ...s.cfg, bb: min, start }; log(`Aposta mínima agora ${fmt(min)}`); break;
+      }
+      const sb = int(a.sb, "Small blind"), bb = int(a.bb, "Big blind");
       if (!bb || sb > bb) throw "Big blind tem que ser maior ou igual ao small";
       s.cfg = { ...s.cfg, sb, bb, start }; log(`Blinds agora ${fmt(sb)}/${fmt(bb)}`); break;
     }
@@ -763,7 +932,7 @@ function apply(s, a) {
       const p = seat(a.id);
       if (p.gone) throw "Essa pessoa já saiu da mesa";
       s.hostId = p.id; s.undo = [];   // sem desfazer: senão o novo dealer poderia "desfazer" a troca
-      log(`🎩 ${p.name} agora é o dealer`);
+      log(`🎩 ${p.name} agora é ${isBJ(s) ? "a banca" : "o dealer"}`);
       return s;
     }
     case "leave": {
@@ -771,6 +940,7 @@ function apply(s, a) {
       if (by !== p.id && !isHost) throw "Só o dealer pode tirar alguém";
       if (s.phase !== "idle" && p.inHand) {
         p.gone = true;
+        if (isBJ(s)) { log(`${p.name} saiu e perdeu a aposta`); p.hands.forEach(h => h.st = "bust"); bjAdvance(s, log); break; }
         if (!p.folded) { p.folded = true; p.last = "Saiu"; if (s.toAct === p.id) afterAction(p); else if (s.phase !== "showdown") afterAction(null); }
         log(`${p.name} saiu da mesa`);
       } else { s.seats = s.seats.filter(q => q !== p); log(`${p.name} saiu da mesa (${fmt(p.stack)} fichas)`); }
@@ -811,7 +981,7 @@ async function act(a) {
 
 function enterRoom(code) {
   if (ref) ref.off();
-  room = code; loaded = false; S = null; raiseOpen = false; picks = {};
+  room = code; loaded = false; S = null; raiseOpen = false; picks = {}; bjAmt = null; bjEdit = false;
   $("lobby").hidden = true; $("room").hidden = false; $("helpBtn").hidden = true;
   ref = db.ref(`mesas/${code}/jogo`); let loadedOnce = false;
   ref.on("value", snap => {
@@ -874,10 +1044,24 @@ $("bKill").onclick = $("bKillLobby").onclick = killTable;
 $("nameIn").value = store.get("pokerName") || "";
 
 // a tela inicial mostra "entrar" se já tem mesa rolando, ou "criar" se não tem
-let mesaExiste = null;
+let mesaExiste = null, mesaJogo = null, novoJogo = store.get("pokerGame") === "bj" ? "bj" : "poker";
+const GAME_NAME = { poker: "Poker", bj: "Blackjack" };
+function pickGame(g) {   // qual jogo a mesa nova vai ser
+  novoJogo = g; store.set("pokerGame", g);
+  const bj = g === "bj";
+  document.querySelectorAll("#games button").forEach(b => { b.classList.toggle("on", b.dataset.g === g); b.setAttribute("aria-pressed", b.dataset.g === g); });
+  $("cSbBox").hidden = $("presets").hidden = $("orline").hidden = bj;
+  $("cBbLbl").textContent = bj ? "Aposta mínima" : "Big blind";
+  $("cPlay").checked = !bj;
+  $("cPlayLbl").textContent = bj ? "Eu também aposto (além de ser a banca)" : "Eu também jogo";
+  $("bCreate").textContent = bj ? "Criar mesa (você vira a banca)" : "Criar mesa (você vira o dealer)";
+  showLogo();
+}
+const showLogo = () => $("logoGame").textContent = GAME_NAME[mesaExiste ? mesaJogo || "poker" : novoJogo];
+$("games").onclick = e => { const b = e.target.closest("[data-g]"); if (b) pickGame(b.dataset.g); };
 function lobbyMode(exists) {
-  mesaExiste = exists;
-  $("lobbyMsg").textContent = exists ? "Tem uma mesa rolando! Coloca seu nome e entra." : "Nenhuma mesa aberta. Cria uma e chama a galera.";
+  mesaExiste = exists; showLogo();
+  $("lobbyMsg").textContent = exists ? `Tem uma mesa de ${GAME_NAME[mesaJogo || "poker"]} rolando! Coloca seu nome e entra.` : "Nenhuma mesa aberta. Escolhe o jogo e chama a galera.";
   $("bJoin").hidden = $("bKillLobby").hidden = !exists; $("createBox").hidden = exists;
 }
 
@@ -916,15 +1100,17 @@ $("presets").onclick = e => { const b = e.target.closest("[data-i]"); if (b) cre
 $("bCreate").onclick = () => createRoom({
   start: parseInt($("cStart").value, 10), sb: parseInt($("cSb").value, 10), bb: parseInt($("cBb").value, 10), every: 5, cap: 1,   // manual: blinds fixos
 });
+pickGame(novoJogo);
 
 async function createRoom(c, label) {
   const name = $("nameIn").value.trim(), plays = $("cPlay").checked;
   if (plays && !name) { $("nameIn").focus(); return toast("Coloca seu nome lá em cima"); }
-  const { start, sb, bb, every, cap } = c;
-  if (!(start > 0 && sb >= 0 && bb > 0 && sb <= bb)) return toast("Confere fichas e blinds");
+  const game = novoJogo, bj = game === "bj";
+  const { start, bb, every, cap } = c, sb = bj ? 0 : c.sb;
+  if (!(start > 0 && sb >= 0 && bb > 0 && sb <= bb)) return toast(bj ? "Confere fichas e aposta mínima" : "Confere fichas e blinds");
   if (name) store.set("pokerName", name);
-  const s = { hostId: myId, cfg: { start, sb, bb, every, cap }, seats: [], phase: "idle", hand: 0, log: [], undo: [] };
-  s.log = [{ t: new Date().toTimeString().slice(0, 5), m: `Mesa criada${label ? " · " + label : ""} · blinds ${fmt(sb)}/${fmt(bb)} · ${fmt(start)} fichas cada` }];
+  const s = { game, hostId: myId, cfg: { start, sb, bb, every, cap }, seats: [], phase: "idle", hand: 0, log: [], undo: [] };
+  s.log = [{ t: new Date().toTimeString().slice(0, 5), m: `Mesa criada${label ? " · " + label : ""} · ${bj ? `Blackjack, aposta mínima ${fmt(bb)}` : `blinds ${fmt(sb)}/${fmt(bb)}`} · ${fmt(start)} fichas cada` }];
   if (plays) s.seats.push({ ...SEAT, id: myId, name, stack: start });
   const btns = [$("bCreate"), ...document.querySelectorAll("#presets button")];
   btns.forEach(b => b.disabled = true);
@@ -939,6 +1125,90 @@ async function createRoom(c, label) {
 // ================================================================
 //  tela da sala
 // ================================================================
+// ---------- blackjack na tela ----------
+let bjAmt = null, bjEdit = false;   // aposta que estou montando · reabri pra mudar
+const CHIPS = [[5, "#c8323a"], [10, "#2f6fb5"], [25, "#1f8a5a"], [100, "#16181d"]];
+const BJ_TOTALS = [16, 17, 18, 19, 20, 21];
+
+// botões da mão aberta de alguém (eu mesmo, ou a banca marcando por quem ficou sem celular)
+function bjHandBtns(p) {
+  const i = openHand(p), h = p.hands[i], b = (t, cls, txt, x = "") => `<button class="${cls}" data-bj="${t}" data-id="${esc(p.id)}" data-h="${i}" ${x}>${txt}</button>`;
+  const money = !h.dbl && p.stack >= h.bet;
+  return (p.hands.length > 1 ? `<div class="bjLbl"><b>Mão ${i + 1} de ${p.hands.length}</b> · aposta ${fmt(h.bet)}</div>` : "")
+    + (money || canNatural(p) ? `<div class="grid2">${money ? b("double", "blue", "Dobrar") + (p.hands.length < 4 ? b("split", "blue", "Dividir") : "") : ""}${canNatural(p) ? b("natural", "gold", "Blackjack!") : ""}</div>` : "")
+    + `<div class="bjLbl">${h.dbl ? "Dobrou: só mais uma carta. Ficou com:" : "Parou de pedir carta? Marca o total:"}</div>
+      <div class="tot">${BJ_TOTALS.map(t => b("stand", "", t === 16 ? "16 <small>ou menos</small>" : t, `data-t="${t}"`)).join("")}</div>`
+    + b("bust", "red bjWide", "Estourei (passou de 21)");
+}
+function renderBJ(me, isHost, turnP) {
+  const min = S.cfg.bb, idle = S.phase === "idle";
+  $("potSub").textContent = idle ? `Apostas abertas · mínimo ${fmt(min)}` : turnP ? `Na mesa · vez de ${turnP.name}` : "Na mesa · vez da banca";
+  if (!idle) { bjAmt = null; bjEdit = false; }
+  if (!me) return;
+  let st, h = "";
+  const myTurn = S.toAct === myId;
+  if (me.gone) st = "Você saiu da mesa";
+  else if (idle) {
+    const res = me.last && !me.bet ? `<b>${esc(me.last)}</b> na última mão. ` : "";
+    if (!me.stack) st = res + "Sem fichas: pede mais pra banca";
+    else if (me.bet && !bjEdit) {
+      st = `Você apostou <b>${fmt(me.bet)}</b>. Esperando ${isHost ? "você dar as cartas" : "a banca dar as cartas"}`;
+      h = `<div class="grid2"><button class="ghost" data-b="edit">Mudar aposta</button><button class="ghost" data-b="out">Ficar de fora</button></div>`;
+    } else {
+      st = res + "Quanto vai apostar?";
+      if (bjAmt === null) bjAmt = me.bet || me.lastBet || min;
+      bjAmt = Math.max(Math.min(min, me.stack), Math.min(me.stack, bjAmt));
+      h = `<button class="bjAmt num" data-b="type" aria-label="Digitar o valor da aposta">${fmt(bjAmt)}</button>
+        <div class="chips">${CHIPS.map(([v, c]) => `<button data-b="add" data-v="${v}" style="--c:${c}" aria-label="Somar ${v}">${v}</button>`).join("")}</div>
+        <div class="grid2"><button class="ghost" data-b="min">Mínimo</button><button class="ghost" data-b="max">Tudo</button></div>
+        <button class="gold bjWide" data-b="ok">Apostar ${fmt(bjAmt)}</button>`;
+    }
+  } else if (!me.inHand) st = "Você entra na próxima mão";
+  else if (myTurn) { st = `<span class="yourturn">Sua vez!</span><br>Aposta de <b>${fmt(me.bet)}</b>. Peça carta em voz alta`; h = bjHandBtns(me); }
+  else {
+    st = bjOpen(me) ? `Vez de <b>${esc(turnP ? turnP.name : "")}</b> · sua aposta: ${fmt(me.bet)}` : `${me.hands.map(handTxt).join(" · ")}. ` + (turnP ? `Vez de <b>${esc(turnP.name)}</b>` : "Vez da banca");
+    if (canNatural(me)) h = `<button class="gold bjWide" data-bj="natural" data-id="${esc(me.id)}" data-h="0">Fiz Blackjack!</button>`;
+  }
+  $("meStatus").innerHTML = st; $("bjActs").innerHTML = h;
+}
+function bjDealerHtml(turnP) {
+  if (S.phase === "idle") {
+    const on = S.seats.filter(p => !p.gone && p.stack > 0), n = on.filter(p => p.bet).length;
+    return `<button class="gold" data-d="deal" style="width:100%;font-size:18px" ${n ? "" : "disabled"}>Fechar apostas e dar as cartas</button>
+      ${!on.length && S.hand > 0 ? `<button class="blue bjWide" data-d="reset">🔄 Recomeçar o jogo (todo mundo com ${fmt(S.cfg.start)})</button>` : ""}
+      <div class="mut" style="margin-top:6px">${on.length ? `${n} de ${on.length} já apostaram. Quem não apostar fica de fora dessa mão.` : S.hand > 0 ? "A banca quebrou todo mundo! Recomeça o jogo ou dá fichas pra alguém." : "Esperando alguém entrar na mesa."}</div>`;
+  }
+  if (S.phase === "bjbank") return `<div style="font-weight:700">Quanto a banca fez?</div>
+    <div class="mut" style="margin:2px 0 10px">Compra até 16, para a partir do 17. Tocou, o site já paga todo mundo.</div>
+    <div class="tot">${[17, 18, 19, 20, 21].map(t => `<button data-bank="${t}">${t}</button>`).join("")}<button class="gold" data-bank="bj"><small>Blackjack</small></button></div>
+    <button class="red bjWide" data-bank="bust">Banca estourou</button>`;
+  return (turnP.id === myId ? `<div class="mut">Sua vez de jogar: usa os botões lá em cima.</div>`
+    : `<div>Vez de <b>${esc(turnP.name)}</b> ${online[turnP.id] ? "" : "<span class='mut'>(offline)</span>"}</div>
+      <details data-keep="por" ${bjPor ? "open" : ""}><summary>Marcar por ${esc(turnP.name)}</summary>${bjHandBtns(turnP)}</details>`)
+    + `<button class="ghost bjWide" data-bank="bj" style="font-size:15px">Banca abriu Blackjack</button>`;
+}
+let bjPor = false;   // "marcar por" continua aberto quando a tela se redesenha
+$("dMain").addEventListener("toggle", e => { if (e.target.dataset.keep) bjPor = e.target.open; }, true);
+
+const bjTap = b => act({ type: b.dataset.bj, id: b.dataset.id, h: Number(b.dataset.h), total: b.dataset.t });
+$("bjActs").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.bj) return bjTap(b);
+  const k = b.dataset.b, me = seatOf(myId);
+  if (k === "add") bjAmt = bjAmt + Number(b.dataset.v);
+  else if (k === "min") bjAmt = S.cfg.bb;
+  else if (k === "max") bjAmt = me.stack;
+  else if (k === "edit") { bjEdit = true; bjAmt = me.bet; }
+  else if (k === "out") return act({ type: "bet", amt: 0 });
+  else if (k === "ok") { if (await act({ type: "bet", amt: bjAmt })) { bjEdit = false; bjAmt = null; } }
+  else if (k === "type") { const v = parseInt(await ask("Quanto vai apostar?", { input: true, value: bjAmt }), 10); if (Number.isFinite(v)) bjAmt = v; }
+  render();
+};
+$("bSit").onclick = async () => {
+  const name = store.get("pokerName") || await ask("Qual seu nome?", { input: true, type: "text" });
+  if (name && await act({ type: "join", name })) store.set("pokerName", name.trim());
+};
+
 const seatOf = id => S && S.seats.find(p => p.id === id);
 
 function render() {
@@ -947,8 +1217,7 @@ function render() {
   $("bLeave").textContent = isHost ? "Encerrar mesa" : "Sair da mesa";
   $("logCard").hidden = !isHost;
   $("bKill").hidden = isHost;   // o dealer já encerra pelo botão de cima
-  const live = STREETS.includes(S.phase);
-  const pot = potTotal(S);
+  const pot = isBJ(S) ? S.seats.reduce((t, p) => t + p.bet, 0) : potTotal(S);
 
   // topo
   $("potVal").textContent = fmt(pot);
@@ -959,8 +1228,9 @@ function render() {
     : S.phase === "showdown" ? "Dealer escolhendo o vencedor" : "Esperando o dealer";
 
   // onde a mão está
-  $("roundBar").hidden = S.phase === "idle";
-  if (S.phase !== "idle") {
+  const bj = isBJ(S);
+  $("roundBar").hidden = bj || S.phase === "idle";
+  if (!bj && S.phase !== "idle") {
     // pré-flop: nada virado · flop: 3 · turn: 4 · river/showdown: 5 (cartas genéricas, com todos os naipes)
     const up = { preflop: 0, flop: 3, turn: 4, river: 5, showdown: 5 }[S.phase] ?? 0;
     const key = S.hand + ":" + S.phase, fresh = key !== stepsKey; stepsKey = key;
@@ -978,10 +1248,15 @@ function render() {
   if (!myTurn) raiseOpen = false;
   wasMyTurn = myTurn;
   $("me").classList.toggle("myturn", myTurn);
+  $("bSit").hidden = !!me;
+  $("bjActs").hidden = !bj;
   if (me) {
     $("meName").textContent = me.name;
     $("meStack").textContent = fmt(me.stack);
     $("meStack").classList.toggle("zero", me.stack === 0);
+  }
+  if (bj) { $("acts").hidden = true; renderBJ(me, isHost, turnP); }
+  else if (me) {
     const toCall = Math.min(S.currentBet - me.bet, me.stack);
     let st;
     const bbOption = S.phase === "preflop" && toCall <= 0 && me.bet > 0;
@@ -1028,13 +1303,17 @@ function render() {
 
   // mesa
   const hostSeat = seatOf(S.hostId);
-  $("seatsTitle").textContent = `Mesa · ${S.seats.length} jogador${S.seats.length === 1 ? "" : "es"}` + (hostSeat ? "" : " · dealer não joga");
-  $("seats").innerHTML = S.seats.length ? S.seats.map(p => {
+  $("seatsTitle").textContent = `Mesa · ${S.seats.length} jogador${S.seats.length === 1 ? "" : "es"}` + (hostSeat || bj ? "" : " · dealer não joga");
+  const bankRow = bj ? `<div class="seat ${S.phase === "bjbank" ? "turn" : ""}"><div class="av bank">🎩</div>
+    <div class="grow"><div class="nm">Banca${hostSeat ? ` · ${esc(hostSeat.name)}` : ""}</div><div class="st">${S.phase === "bjbank" ? "⏳ jogando…" : esc(S.bankLast)}</div></div>
+    <div class="stack num ${S.bank > 0 ? "up" : S.bank < 0 ? "down" : ""}">${signed(S.bank)}</div></div>` : "";
+  $("seats").innerHTML = bankRow + (S.seats.length ? S.seats.map(p => {
     const tags = (S.phase !== "idle" && p.id === S.btnId ? `<span class="pos">D</span>` : "")
       + (S.phase !== "idle" && p.id === S.sbId && p.id !== S.btnId ? `<span class="pos sb">SB</span>` : "")
       + (S.phase !== "idle" && p.id === S.bbId ? `<span class="pos bb">BB</span>` : "")
       + (p.id === S.hostId ? ` 🎩` : "");
-    const status = p.gone ? "Saiu" : p.folded ? "Largou" : p.allIn ? "ALL-IN" : p.last
+    const status = bj && !p.gone && p.inHand ? (bjOpen(p) && p.hands.length === 1 ? "Esperando a vez" : p.hands.map(handTxt).join(" · "))
+      : bj && S.phase === "idle" && p.bet ? "Apostou" : p.gone ? "Saiu" : p.folded ? "Largou" : p.allIn ? "ALL-IN" : p.last
       || (S.phase !== "idle" && !p.inHand ? "Próxima mão" : p.stack === 0 ? "Sem fichas" : "");
     const cls = [p.id === S.toAct && "turn", (p.folded || p.gone) && "folded", (S.phase !== "idle" && !p.inHand) && "away"].filter(Boolean).join(" ");
     return `<div class="seat ${cls}">
@@ -1044,7 +1323,7 @@ function render() {
       ${p.bet ? `<span class="bet num">${fmt(p.bet)}</span>` : ""}
       <div class="stack num ${p.stack === 0 ? "zero" : ""}">${fmt(p.stack)}</div>
     </div>`;
-  }).join("") : `<div class="empty">Ninguém ainda. Toca em <b>Convidar</b> e manda o link no grupo.</div>`;
+  }).join("") : `<div class="empty">Ninguém ainda. Mostra o <b>QR Code</b> pra galera entrar.</div>`);
 
   $("log").innerHTML = S.log.slice(0, 30).map(l => `<div><span>${esc(l.t)}</span>${esc(l.m)}</div>`).join("");
 }
@@ -1052,7 +1331,12 @@ function render() {
 function renderDealer(turnP) {
   const el = $("dMain");
   let h = "";
-  if (S.phase === "idle") {
+  const bj = isBJ(S);
+  $("dTitle").textContent = bj ? "🎩 Você é a banca" : "🎩 Você é o dealer";
+  $("dSum").textContent = bj ? "Aposta mínima, fichas e jogadores" : "Blinds, fichas e jogadores";
+  $("sSbBox").hidden = bj; $("sBbLbl").textContent = bj ? "Aposta mínima" : "Big"; $("bCfg").textContent = bj ? "Salvar" : "Salvar blinds";
+  if (bj) h = bjDealerHtml(turnP);
+  else if (S.phase === "idle") {
     const n = S.seats.filter(p => !p.gone && p.stack > 0).length;
     h = `<button class="gold" data-d="start" style="width:100%;font-size:18px" ${n < 2 ? "disabled" : ""}>Começar mão #${S.hand + 1}</button>
       ${n < 2 && S.hand > 0 ? `<button class="blue" data-d="reset" style="width:100%;font-size:18px;margin-top:8px">🔄 Recomeçar o jogo (todo mundo com ${fmt(S.cfg.start)})</button>` : ""}
@@ -1079,7 +1363,7 @@ function renderDealer(turnP) {
   }
   el.innerHTML = h;
   $("bUndo").disabled = !S.undo.length;
-  $("bEnd").hidden = S.phase === "idle" || S.phase === "showdown";
+  $("bEnd").hidden = bj || S.phase === "idle" || S.phase === "showdown";
   if (document.activeElement?.closest?.("#dealer details") == null) {
     $("sSb").value = S.cfg.sb; $("sBb").value = S.cfg.bb; $("sStart").value = S.cfg.start;
   }
@@ -1124,6 +1408,12 @@ $("dMain").onclick = e => {
     picks[i] = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
     return render();
   }
+  if (b.dataset.bj) return bjTap(b);
+  if (b.dataset.bank) {
+    const v = b.dataset.bank, go = () => act({ type: "bank", v: Number(v) || v });
+    if (S.phase === "bjbank") return go();
+    return ask("A banca abriu Blackjack? A mão acaba agora: só empata quem já marcou Blackjack.").then(ok => { if (ok) go(); });
+  }
   const d = b.dataset.d;
   if (d === "payout") act({ type: "payout", winners: picks }).then(ok => { if (ok) picks = {}; });
   else if (d === "reset") ask(`Recomeçar o jogo? Todo mundo volta com ${fmt(S.cfg.start)} fichas.`).then(ok => { if (ok) act({ type: "reset" }); });
@@ -1152,7 +1442,7 @@ $("plDlg").onclick = async e => {
   const id = plId, p = seatOf(id);
   if (a === "close" || !p) return $("plDlg").close();
   $("plDlg").close();
-  if (a === "host") { if (await ask(`Passar o dealer pra ${p.name}? Ele vira o dono da mesa e você vira jogador normal.`)) act({ type: "host", id }); return; }
+  if (a === "host") { if (await ask(`Passar o dealer pra ${p.name}? A pessoa vira ${isBJ(S) ? "a banca" : "dona da mesa"} e você vira jogador normal.`)) act({ type: "host", id }); return; }
   if (a === "rm") { if (await ask(`Tirar ${p.name} da mesa?`)) act({ type: "leave", id }); return; }
   const v = parseInt(await ask(a === "plus" ? `Quantas fichas dar pra ${p.name}? (rebuy)` : `Quantas fichas tirar de ${p.name}?`, { input: true }), 10);
   if (v > 0) act({ type: "adjust", id, delta: a === "plus" ? v : -v });
@@ -1249,9 +1539,24 @@ function knock() {
   });
 }
 
+function bjAnimate(prev, cur) {
+  if (cur.phase === "bjplay" && prev.phase === "idle" && cur.hand > prev.hand)
+    fx("new", `<div class="t">Mão #${cur.hand}</div><div class="shuf">${backCard()}${backCard()}${backCard()}</div><div class="sub">Apostas fechadas · duas cartas pra cada!</div>`, 1900);
+  if (cur.hand !== prev.hand || prev.phase === "idle") return;
+  cur.seats.forEach(p => { const o = prev.seats.find(q => q.id === p.id);
+    if (o && p.hands[0]?.st === "bj" && o.hands[0] && !o.hands[0].st) fx("win", `<div class="trophy">🃏</div><div class="t">Blackjack!</div><div class="sub">${esc(p.name)} fez 21 de primeira</div>`, 2000); });
+  if (cur.phase !== "idle") return;
+  const ws = cur.seats.filter(p => prev.seats.some(o => o.id === p.id && o.inHand)), me = ws.find(p => p.id === myId);
+  if (!ws.length) return;
+  const n = me ? me.net : prev.bank === cur.bank ? 0 : cur.bank - prev.bank, eu = me ? "Você" : "Banca";
+  fx("win", `<div class="trophy">${n > 0 ? "🏆" : n < 0 ? "💸" : "🤝"}</div><div class="t">${n > 0 ? `${eu} ganhou!` : n < 0 ? `${eu} perdeu` : "Empate"}</div>
+    <div class="sub">Banca: ${esc(cur.bankLast.toLowerCase())}<br>${ws.map(p => `${esc(p.name)} <span class="${p.net > 0 ? "up" : p.net < 0 ? "down" : ""}">${p.net ? signed(p.net) : "empatou"}</span>`).join("<br>")}</div>`, 3000);
+}
+
 // compara o estado anterior com o novo e dispara as animações certas
 function animate(prev, cur) {
   if (!prev || !cur) return;
+  if (isBJ(cur)) return bjAnimate(prev, cur);
   if (cur.hand !== prev.hand && cur.phase === "preflop") { const b = blindsFor(cur.cfg, cur.hand); newHandAnim(cur.hand, b.sb, b.bb, blindsUp(cur.cfg, cur.hand)); }
   if (cur.hand === prev.hand) {
     if (cur.seats.some(p => { const o = prev.seats.find(q => q.id === p.id); return p.last === "Check" && o && o.last !== "Check"; }) && cur.hostId === myId) knock();   // só o celular do dealer faz o som
@@ -1332,10 +1637,13 @@ $("qrDlg").onclick = e => { if (e.target === $("qrDlg")) $("qrDlg").close(); };
   $("ladder").innerHTML = RK.map((r, i) => { const w = 13 + i * 1.3, n = "♠♥♣♦"[i % 4];
     return `<span class="pc ${red(n) ? "r" : ""}" style="width:${w.toFixed(1)}px;height:${(w * 1.45).toFixed(1)}px;font-size:${(8 + i * .7).toFixed(1)}px;border-radius:4px"><span>${r}<br>${n}</span></span>`; }).join("");
   const show = t => { for (const b of document.querySelectorAll("#helpDlg [data-tab]")) b.classList.toggle("on", b.dataset.tab === t);
-    $("tab-regras").hidden = t !== "regras"; $("tab-maos").hidden = t !== "maos"; };
+    ["regras", "maos", "bj"].forEach(k => $("tab-" + k).hidden = t !== k); };
   $("helpBtn").onclick = () => {
-    show(store.get("pokerHelpSeen") ? "maos" : "regras"); store.set("pokerHelpSeen", "1");
-    $("helpDlg").showModal(); $("tab-regras").scrollTop = $("tab-maos").scrollTop = 0;
+    const bj = room ? isBJ(S) : (mesaExiste ? mesaJogo : novoJogo) === "bj";   // só as regras do jogo que está na mesa
+    document.querySelectorAll("#helpDlg [data-tab]").forEach(b => b.hidden = (b.dataset.tab === "bj") !== bj);
+    if (bj) show("bj");
+    else { show(store.get("pokerHelpSeen") ? "maos" : "regras"); store.set("pokerHelpSeen", "1"); }
+    $("helpDlg").showModal(); $("tab-regras").scrollTop = $("tab-maos").scrollTop = $("tab-bj").scrollTop = 0;
   };
   document.querySelector("#helpDlg .tabs").onclick = e => { const t = e.target.closest("[data-tab]"); if (t) show(t.dataset.tab); };
   $("helpX").onclick = () => $("helpDlg").close();
@@ -1351,6 +1659,7 @@ $("qrDlg").onclick = e => { if (e.target === $("qrDlg")) $("qrDlg").close(); };
   const snap = await db.ref(`mesas/${MESA}/jogo`).get().catch(() => null);
   const s = norm(snap && snap.val());
   if (s && (s.hostId === myId || s.seats.some(p => p.id === myId && !p.gone))) enterRoom(MESA);
+  db.ref(`mesas/${MESA}/jogo/game`).on("value", g => { mesaJogo = g.val(); if (mesaExiste !== null) lobbyMode(mesaExiste); });
   db.ref(`mesas/${MESA}/jogo/hostId`).on("value", h => lobbyMode(h.exists()));
   if (!$("lobby").hidden) $("nameIn").value ? null : $("nameIn").focus();
 })();
