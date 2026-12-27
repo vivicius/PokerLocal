@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b3324">
-<title>Poker Fichas</title>
+<title>Gartic Poker</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:title" content="Poker e Blackjack Fichas">
+<meta property="og:title" content="Gartic Poker">
 <meta property="og:description" content="Entra na mesa e joga sem fichas físicas">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&family=Bungee&display=swap">
@@ -315,7 +315,7 @@ const FIREBASE_CONFIG = {
 
 <!-- ================= LOBBY ================= -->
 <main id="lobby" hidden>
-  <div class="logo"><b id="logoGame">Poker</b> <span>Fichas</span></div>
+  <div class="logo"><b>Gartic</b> <span id="logoGame">Poker</span></div>
   <div class="tag">Sem fichas na mesa. Cada um no seu celular.</div>
 
   <div class="card" style="margin-top:28px;display:grid;gap:12px">
@@ -1648,6 +1648,33 @@ $("qrDlg").onclick = e => { if (e.target === $("qrDlg")) $("qrDlg").close(); };
   document.querySelector("#helpDlg .tabs").onclick = e => { const t = e.target.closest("[data-tab]"); if (t) show(t.dataset.tab); };
   $("helpX").onclick = () => $("helpDlg").close();
   $("helpDlg").onclick = e => { if (e.target === $("helpDlg")) $("helpDlg").close(); };
+})();
+
+// ---------- tela sempre acesa ----------
+// Primeiro pede ao próprio navegador (Wake Lock). Se ele não tiver ou recusar, toca um vídeo
+// invisível em loop (precisa ter faixa de som, mesmo muda, senão o celular apaga do mesmo jeito).
+(function telaAcesa() {
+  let trava = null, video = null;
+  async function segura() {
+    if (document.visibilityState !== "visible") return;
+    if (trava && !trava.released) return;
+    try {
+      trava = await navigator.wakeLock.request("screen");
+      if (video) video.pause();
+      return;
+    } catch (e) {}
+    if (!video) {
+      video = document.createElement("video");
+      video.src = "acordado.mp4"; video.loop = true; video.playsInline = true;
+      video.setAttribute("playsinline", ""); video.setAttribute("aria-hidden", "true");
+      video.style.cssText = "position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.01;pointer-events:none;z-index:-1";
+      document.body.appendChild(video);
+    }
+    video.play().catch(() => {});   // antes do primeiro toque o celular não deixa tocar
+  }
+  document.addEventListener("visibilitychange", segura);   // voltou pro site: segura de novo
+  document.addEventListener("click", segura, true);
+  segura();
 })();
 
 // ---------- início ----------
