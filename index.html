@@ -103,6 +103,38 @@
   #potVal { font-family: var(--display); font-size: 58px; font-weight: 700; color: var(--gold); line-height: 1.05; margin-top: 6px; }
   #potSub { color: var(--mut); font-size: 13px; }
 
+  /* quem aumentou: acompanha a rolagem */
+  #raiser { position: sticky; top: 8px; z-index: 4; margin-top: 8px; padding: 9px 14px; border-radius: 14px; text-align: center; overflow-wrap: anywhere;
+    background: #3b2c0a; border: 2px solid var(--gold); color: var(--gold); box-shadow: 0 4px 14px rgba(0,0,0,.35);
+    font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2; }
+  #raiser b { color: #fff; }
+  #raiser.allin { background: #5a0d14; border-color: var(--red); color: #fff; }
+  #raiser.pop { animation: slam .45s cubic-bezier(.2,1.6,.4,1) both; }
+
+  /* minhas fichas no pé da tela (fica por cima das animações, pra ver as fichas chegando) */
+  #fichas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; margin: 0 auto; max-width: 560px;
+    padding: 7px max(14px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(#0f4531, #082a1d); border-top: 2px solid var(--gold); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px rgba(0,0,0,.4); }
+  .fxTop { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--mut); min-height: 24px; }
+  .fxTop b { font-family: var(--display); font-size: 19px; color: var(--txt); }
+  #fxFrenteLbl b { color: var(--gold); }
+  .fxRow { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; height: 60px; }
+  .pilhas { display: flex; align-items: flex-end; gap: 3px; min-width: 30px; flex: 0 1 auto; }
+  .pilha { flex: 0 1 30px; width: 30px; min-width: 0; text-align: center; }
+  .pilha small { display: block; font-size: 10px; line-height: 12px; color: var(--mut); }
+  .torre { display: flex; flex-direction: column-reverse; }
+  .torre svg { display: block; width: 100%; height: auto; flex: none; margin-top: -44%; }
+  .torre svg:last-child { margin-top: 0; }
+  .torre svg.nova { animation: fichaCai .28s ease-out both; animation-delay: calc(var(--i) * 30ms); }
+  @keyframes fichaCai { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #fxFrente { transition: transform .18s; }
+  #fxFrente.previa { transform: translateY(-5px); filter: drop-shadow(0 0 6px rgba(242,193,78,.75)); }
+  .voa { position: fixed; left: 0; top: 0; width: 30px; z-index: 22; pointer-events: none; }
+  .voa svg { display: block; width: 100%; }
+  @media (prefers-reduced-motion: reduce) { .torre svg.nova, #raiser.pop { animation: none; } }
+  .temFichas #room { padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+  .temFichas #toast { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+
   /* assentos */
   .seat { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; border: 1px solid transparent; }
   .seat + .seat { margin-top: 3px; }
@@ -151,7 +183,7 @@
   /* botões de ação grandes */
   #acts .big { padding: 19px 8px; font-size: 20px; border-radius: 14px; }
   #acts #bFold { width: 100%; margin-top: 8px; padding: 14px; font-size: 16px; color: var(--mut); }
-  #bRaiseOk { padding: 17px 8px; font-size: 18px; }
+  #bRaiseOk { padding: 17px 8px; font-size: 18px; scroll-margin-bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }   /* não esconder atrás das fichas */
   /* slider no máximo: o botão vira um all-in pegando fogo */
   #bRaiseOk { position: relative; transition: padding .15s; }
   #bRaiseOk.inferno { font-family: "Bungee", var(--display); font-weight: 400; font-size: 21px; letter-spacing: .05em; white-space: nowrap;
@@ -207,6 +239,9 @@
   .pick button { padding: 18px 10px; font-size: 19px; border-radius: 14px; background: #1b5e45; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pick button.on { background: var(--gold); color: var(--gold-ink); border-color: #fff3c4; }
   .pick button.on::before { content: "✓ "; }
+  #dealer .board { width: 100%; margin-bottom: 8px; padding: 13px 10px; font-size: 17px; border-radius: 14px; background: #1b5e45; border: 2px solid transparent; }
+  #dealer .board small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--mut); }
+  #dealer .board.on { background: var(--gold); color: var(--gold-ink); border-color: #fff3c4; } #dealer .board.on small { color: inherit; }
   details summary { cursor: pointer; color: var(--mut); font-size: 14px; padding: 6px 0; }
   .adm { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
   .adm .arr { padding: 12px 0; width: 42px; flex: none; font-size: 17px; background: #1b5e45; }
@@ -354,6 +389,8 @@ const FIREBASE_CONFIG = {
     <div id="potSub"></div>
   </section>
 
+  <div id="raiser" role="status" hidden></div>
+
   <!-- onde a mão está -->
   <section id="roundBar" hidden>
     <div class="steps" id="steps"></div>
@@ -426,7 +463,20 @@ const FIREBASE_CONFIG = {
 
   <button class="ghost" id="bLeave" style="width:100%;margin-top:12px">Sair da mesa</button>
   <button class="ghost" id="bKill" style="width:100%;margin-top:8px">Encerrar mesa para todos</button>
+
+  <!-- minhas fichas, sempre no pé da tela -->
+  <aside id="fichas" aria-label="Suas fichas" hidden>
+    <div class="fxTop"><span id="fxMaoLbl"></span><span id="fxFrenteLbl"></span></div>
+    <div class="fxRow"><div class="pilhas" id="fxMao"></div><div class="pilhas" id="fxFrente"></div></div>
+  </aside>
 </main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fichaSvg" viewBox="0 0 36 21">
+  <path d="M1 8v5c0 3.9 7.6 7 17 7s17-3.1 17-7V8z" fill="var(--c)"/><path d="M1 8v5c0 3.9 7.6 7 17 7s17-3.1 17-7V8z" fill="#000" opacity=".3"/>
+  <path d="M5 12.5l4 1.4v5l-4-1.4zM16 15h4v5h-4zM31 12.5l-4 1.4v5l4-1.4z" fill="#fff" opacity=".85"/>
+  <ellipse cx="18" cy="8" rx="17" ry="7" fill="var(--c)" stroke="#fff" stroke-opacity=".45" stroke-width=".7"/>
+  <ellipse cx="18" cy="8" rx="14.2" ry="5.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-dasharray="5 4.3"/>
+  <ellipse cx="18" cy="8" rx="9.5" ry="3.5" fill="#fff" opacity=".18"/>
+</symbol></svg>
 
 <dialog id="askDlg">
   <div id="askMsg" style="margin-bottom:12px;font-weight:700;white-space:pre-line"></div>
@@ -485,6 +535,7 @@ const FIREBASE_CONFIG = {
       <li><b>Turn</b>: abre a 4ª carta. Apostas.</li>
       <li><b>River</b>: abre a 5ª carta. Última rodada de apostas.</li>
       <li><b>Showdown</b>: quem sobrou mostra as cartas e a melhor mão leva.</li>
+      <li><b>A mesa ganhou</b>: se a melhor mão são as próprias 5 cartas abertas (uma sequência na mesa, por exemplo) e ninguém tem nada melhor, quem sobrou divide o pote.</li>
     </ul>
     <h3>Na sua vez</h3>
     <ul>
@@ -587,6 +638,7 @@ function norm(s) {
     phase: s.phase || "idle", hand: s.hand || 0, btnId: s.btnId || null, sbId: s.sbId || null, bbId: s.bbId || null,
     toAct: s.toAct || null, closed: !!s.closed, hold: !!s.hold, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
     log: arr(s.log), undo: arr(s.undo), lastAt: s.lastAt || 0,
+    raiser: s.raiser || null, board: !!s.board,   // quem fez a última aposta da rodada · a última mão foi "a mesa ganhou"
   };
 }
 
@@ -598,6 +650,7 @@ const blindsFor = (cfg, hand) => {
 const blindsUp = (cfg, hand) => hand > 1 && blindsFor(cfg, hand).bb !== blindsFor(cfg, hand - 1).bb;
 const inPlay = p => p.inHand && !p.folded;
 const canAct = p => p.inHand && !p.folded && !p.allIn;
+const lista = ns => ns.length > 1 ? ns.slice(0, -1).join(", ") + " e " + ns[ns.length - 1] : ns[0] || "";
 const potTotal = s => s.seats.reduce((t, p) => t + p.total, 0);
 
 function nextFrom(s, id, pred) {
@@ -734,7 +787,7 @@ function apply(s, a) {
   function endHand() {
     s.seats = s.seats.filter(p => !p.gone);
     s.seats.forEach(p => Object.assign(p, { bet: 0, total: 0, folded: false, allIn: false, acted: false, inHand: false, last: "" }));
-    Object.assign(s, { phase: "idle", toAct: null, closed: false, currentBet: 0, minRaise: 0 });
+    Object.assign(s, { phase: "idle", toAct: null, closed: false, currentBet: 0, minRaise: 0, raiser: null });
   }
   function closeRound() {
     s.toAct = null; s.closed = true; s.hold = false;
@@ -766,6 +819,7 @@ function apply(s, a) {
     s.currentBet = to;
     s.seats.forEach(q => { if (q !== p && canAct(q)) q.acted = false; });
     p.last = p.allIn ? `All-in ${fmt(to)}` : wasOpen ? `Apostou ${fmt(to)}` : `Aumentou p/ ${fmt(to)}`;
+    s.raiser = { id: p.id, to, kind: p.allIn ? "allin" : wasOpen ? "bet" : "raise" };
     log(`${p.name}: ${p.last}`);
   }
 
@@ -846,7 +900,7 @@ function apply(s, a) {
       const sb = elig.length === 2 ? btn : nextFrom(s, btn.id, p => p.inHand);
       const bb = nextFrom(s, sb.id, p => p.inHand);
       s.hand++; const bl = blindsFor(s.cfg, s.hand); s.btnId = btn.id; s.sbId = sb.id; s.bbId = bb.id;
-      s.phase = "preflop"; s.closed = false;
+      s.phase = "preflop"; s.closed = false; s.raiser = null; s.board = false;
       put(sb, bl.sb); sb.last = `SB ${fmt(sb.bet)}`;
       put(bb, bl.bb); bb.last = `BB ${fmt(bb.bet)}`;
       s.currentBet = Math.max(sb.bet, bb.bet); s.minRaise = bl.bb;
@@ -862,7 +916,7 @@ function apply(s, a) {
       if (!STREETS.includes(s.phase)) throw "Não tem rodada pra avançar";
       if (!s.closed) throw `Ainda falta ${seat(s.toAct).name} agir`;
       s.seats.forEach(p => { p.bet = 0; p.acted = false; if (!p.folded && !p.allIn) p.last = ""; });
-      s.currentBet = 0; s.minRaise = blindsFor(s.cfg, s.hand).bb; s.closed = false; s.hold = false;
+      s.currentBet = 0; s.minRaise = blindsFor(s.cfg, s.hand).bb; s.closed = false; s.hold = false; s.raiser = null;
       if (s.phase === "river") { s.phase = "showdown"; s.toAct = null; log("— Showdown: dealer escolhe quem ganhou —"); break; }
       s.phase = STREETS[STREETS.indexOf(s.phase) + 1];
       log(`— ${STREET_NAME[s.phase]} —`);
@@ -873,7 +927,7 @@ function apply(s, a) {
       host();
       if (s.phase === "idle") throw "Não tem mão rolando";
       s.seats.forEach(p => { p.bet = 0; });
-      s.phase = "showdown"; s.toAct = null; s.closed = true;
+      s.phase = "showdown"; s.toAct = null; s.closed = true; s.raiser = null;
       log("— Dealer encerrou as apostas: showdown —");
       break;
     }
@@ -882,16 +936,17 @@ function apply(s, a) {
       if (s.phase !== "showdown") throw "Ainda não é o showdown";
       const ps = pots(s), w = a.winners || {};
       ps.forEach((pt, i) => {
-        let ids = pt.el.length === 1 ? pt.el : arr(w[i]).filter(id => pt.el.includes(id));
+        let ids = a.board || pt.el.length === 1 ? pt.el : arr(w[i]).filter(id => pt.el.includes(id));
         if (!ids.length) throw `Escolhe quem ganhou o ${i ? "side pot " + i : "pote principal"}`;
         const ws = s.seats.filter(p => ids.includes(p.id));
         const share = Math.floor(pt.amount / ws.length), rest = pt.amount % ws.length;
         ws.forEach((p, k) => p.stack += share + (k < rest ? 1 : 0));
         const nome = ps.length > 1 ? (i ? `side pot ${i}` : "pote principal") : "pote";
         log(pt.el.length === 1 && ps.length > 1 ? `${ws[0].name} recebeu de volta ${fmt(pt.amount)}`
-          : `🏆 ${ws.map(p => p.name).join(" e ")} levou o ${nome}: ${fmt(pt.amount)}${ws.length > 1 ? " (dividido)" : ""}`);
+          : a.board ? `🤝 A mesa ganhou: ${lista(ws.map(p => p.name))} dividiram o ${nome}: ${fmt(pt.amount)}`
+          : `🏆 ${lista(ws.map(p => p.name))} levou o ${nome}: ${fmt(pt.amount)}${ws.length > 1 ? " (dividido)" : ""}`);
       });
-      endHand();
+      endHand(); s.board = !!a.board;
       break;
     }
     case "reset": {   // fim de jogo: todo mundo volta com as fichas iniciais
@@ -960,7 +1015,7 @@ try { db = firebase.initializeApp(FIREBASE_CONFIG).database(); } catch (e) { con
 const MESA = "MESA";
 let room = null, ref = null, S = null, online = {}, loaded = false, wasMyTurn = false;
 let stepsKey = null;
-let raiseOpen = false, raiseAmt = 0, picks = {};
+let raiseOpen = false, raiseAmt = 0, picks = {}, boardOn = false;
 
 async function act(a) {
   if (!ref || !loaded) { toast("Ainda conectando…"); return false; }
@@ -981,7 +1036,7 @@ async function act(a) {
 
 function enterRoom(code) {
   if (ref) ref.off();
-  room = code; loaded = false; S = null; raiseOpen = false; picks = {}; bjAmt = null; bjEdit = false;
+  room = code; loaded = false; S = null; raiseOpen = false; picks = {}; boardOn = false; fxTela = null; bjAmt = null; bjEdit = false;
   $("lobby").hidden = true; $("room").hidden = false; $("helpBtn").hidden = true;
   ref = db.ref(`mesas/${code}/jogo`); let loadedOnce = false;
   ref.on("value", snap => {
@@ -999,7 +1054,7 @@ function enterRoom(code) {
 function leaveRoom() {
   if (ref) ref.off();
   if (room) { db.ref(`mesas/${room}/online`).off(); db.ref(`mesas/${room}/online/${myId}`).remove(); }
-  ref = null; room = null; S = null;
+  ref = null; room = null; S = null; fxTela = null; document.body.classList.remove("temFichas");
   $("room").hidden = true; $("lobby").hidden = false; $("helpBtn").hidden = false;
 }
 if (db) db.ref(".info/connected").on("value", s => $("conn").classList.toggle("on", !!s.val()));
@@ -1127,7 +1182,9 @@ async function createRoom(c, label) {
 // ================================================================
 // ---------- blackjack na tela ----------
 let bjAmt = null, bjEdit = false;   // aposta que estou montando · reabri pra mudar
-const CHIPS = [[5, "#c8323a"], [10, "#2f6fb5"], [25, "#1f8a5a"], [100, "#16181d"]];
+const FICHAS = [[1, "#cfc8b4"], [5, "#c8323a"], [10, "#2f6fb5"], [25, "#1f8a5a"], [100, "#16181d"], [500, "#7b3fb0"], [1000, "#d9892b"],
+  [5000, "#b0476f"], [25000, "#2a9d9d"], [100000, "#8a6a3b"], [500000, "#5a5f6b"]];
+const CHIPS = FICHAS.slice(1, 5);   // as que dá pra tocar na hora de apostar no blackjack
 const BJ_TOTALS = [16, 17, 18, 19, 20, 21];
 
 // botões da mão aberta de alguém (eu mesmo, ou a banca marcando por quem ficou sem celular)
@@ -1211,6 +1268,84 @@ $("bSit").onclick = async () => {
 
 const seatOf = id => S && S.seats.find(p => p.id === id);
 
+// ---------- fichas no rodapé ----------
+// no blackjack a aposta só sai do total quando a banca fecha; na tela ela já conta como posta na mesa
+const bjAberta = () => isBJ(S) && S.phase === "idle";
+const naFrente = p => bjAberta() ? Math.min(p.bet, p.stack) : p.bet;
+const livre = p => bjAberta() ? p.stack - naFrente(p) : p.stack;
+
+const TROCO = { 5: [[1, 5]], 10: [[5, 2]], 25: [[10, 2], [5, 1]], 100: [[25, 4]], 500: [[100, 5]], 1000: [[500, 2]], 5000: [[1000, 5]],
+  25000: [[5000, 5]], 100000: [[25000, 4]], 500000: [[100000, 5]] };
+const VALORES = FICHAS.map(f => f[0]).reverse();
+function trocar(n, alvo, miudo) {   // soma sempre n; vai trocando ficha grande por pequena até ter umas `alvo` fichas
+  const q = {}; let qtd = 0;
+  VALORES.forEach(v => { q[v] = Math.floor(n / v); n -= q[v] * v; qtd += q[v]; });
+  for (;;) {
+    const mais = v => TROCO[v].reduce((t, x) => t + x[1], -1);
+    const v = VALORES.filter(v => q[v] && TROCO[v] && (v > 5 || miudo) && qtd + mais(v) <= alvo)
+      .sort((a, b) => (q[b] > 1) - (q[a] > 1) || q[b] * b - q[a] * a)[0];
+    if (!v) return q;
+    qtd += mais(v); q[v]--; TROCO[v].forEach(([w, k]) => q[w] += k);
+  }
+}
+// quem está com as fichas iniciais vê umas 10; o dobro de fichas é o dobro de altura
+const ALTURA = 7;
+function pilhas(n) {
+  for (let alvo = Math.max(1, Math.min(36, Math.round(10 * n / (S.cfg.start || 1)))); ; alvo--) {
+    const q = trocar(n, alvo, S.cfg.bb < 5), out = [];
+    VALORES.forEach(v => { for (let k = q[v], i = 0; k > 0; k -= ALTURA, i++) out.push({ id: v + ":" + i, v, cor: FICHAS.find(f => f[0] === v)[1], k: Math.min(k, ALTURA) }); });
+    if (out.length <= 10 || alvo <= 1) return out;   // não coube na tela: junta em fichas maiores
+  }
+}
+const FICHA = `<svg viewBox="0 0 36 21" aria-hidden="true"><use href="#fichaSvg"/></svg>`;
+function desenhaPilhas(el, n) {
+  const antes = el.tinha || {}; el.tinha = {};
+  el.innerHTML = pilhas(n).map(c => {
+    const ja = antes[c.id] || 0; el.tinha[c.id] = c.k;
+    return `<div class="pilha" style="--c:${c.cor}"><div class="torre">${Array.from({ length: c.k }, (_, i) => i < ja ? FICHA : FICHA.replace("<svg", `<svg class="nova" style="--i:${i - ja}"`)).join("")}</div>
+      <small>${c.v >= 1000 ? c.v / 1000 + "k" : c.v}</small></div>`;
+  }).join("");
+}
+function voa(de, para, n) {   // fichas voando de um canto pro outro da tela
+  if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const meio = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - 15, Math.max(-30, r.top + r.height / 2 - 9)]; };
+  const [x0, y0] = meio(de), [x1, y1] = meio(para);
+  pilhas(n).flatMap(c => Array(c.k).fill(c.cor)).slice(0, 10).forEach((cor, i) => {
+    const el = document.createElement("div");
+    el.className = "voa"; el.style.setProperty("--c", cor); el.innerHTML = FICHA;
+    document.body.appendChild(el);
+    const dx = (i % 3 - 1) * 9, em = (x, y, s) => `translate(${x}px, ${y}px) scale(${s})`;
+    el.animate([{ transform: em(x0 + dx, y0, 1), opacity: 1 }, { transform: em((x0 + x1) / 2 + dx, Math.min(y0, y1) + Math.abs(y1 - y0) * .35 - 24, 1.25), opacity: 1, offset: .5 },
+      { transform: em(x1 + dx, y1, .9), opacity: 1, offset: .92 }, { transform: em(x1 + dx, y1, .8), opacity: 0 }],
+      { duration: 620, delay: i * 50, easing: "ease-in-out", fill: "both" }).onfinish = () => el.remove();
+  });
+}
+let fxTela = null;   // o que o rodapé está mostrando agora
+function renderFichas(me, montando) {   // montando = aposta que estou escolhendo e ainda não confirmei
+  $("fichas").hidden = !me; document.body.classList.toggle("temFichas", !!me);
+  if (!me) { fxTela = null; return; }
+  const mao = livre(me), frente = naFrente(me), previa = montando !== null, vaiFicar = previa ? montando : frente;
+  const antes = fxTela, key = [mao, frente, vaiFicar, S.cfg.start, S.cfg.bb].join();
+  fxTela = { mao, frente, previa, vaiFicar, fase: S.phase, key };
+  $("fxMaoLbl").innerHTML = `${previa ? "Sobram" : "Suas fichas"} <b class="num">${fmt(mao + frente - vaiFicar)}</b>`;
+  $("fxFrenteLbl").innerHTML = previa ? `Vai pôr <b class="num">${fmt(isBJ(S) ? vaiFicar : vaiFicar - frente)}</b>` : frente ? `Na mesa <b class="num">${fmt(frente)}</b>` : "";
+  $("fxFrente").classList.toggle("previa", previa);
+  if (!antes || antes.key !== key) {
+    if (!antes) $("fxMao").tinha = $("fxFrente").tinha = null;
+    desenhaPilhas($("fxMao"), mao + frente - vaiFicar); desenhaPilhas($("fxFrente"), vaiFicar);
+  }
+  if (!antes) return;
+  const fim = S.phase === "idle" && antes.fase !== "idle", dMao = mao - antes.mao, dFrente = frente - antes.frente;
+  if (!fim && (previa || antes.previa)) return;   // a aposta escolhida já estava separada na tela
+  const M = $("fxMao"), F = $("fxFrente"), P = $("potVal");
+  if (fim && dMao > 0) voa(P, M, dMao);                     // ganhou
+  else if (dFrente > 0) voa(M, F, dFrente);                 // apostou, pagou ou pôs blind
+  else if (dFrente < 0 && dMao > 0) voa(F, M, -dFrente);    // aposta voltou (desfazer, ficar de fora)
+  else if (dFrente < 0) voa(F, P, -dFrente);                // rodada fechou: vai pro pote
+  else if (dMao > 0) voa(P, M, dMao);                       // dealer deu fichas
+  else if (dMao < 0) voa(M, P, -dMao);
+}
+
 function render() {
   if (!S || !room) return;
   const me = seatOf(myId), isHost = S.hostId === myId;
@@ -1240,6 +1375,8 @@ function render() {
       ? `<span class="mc up ${i >= was ? "new" : ""}"><span>♠<b>♥</b><br><b>♦</b>♣</span></span>` : `<span class="mc"></span>`)).join("");
   }
   renderAuto();
+  renderRaiser();
+  if (S.phase !== "showdown") { picks = {}; boardOn = false; }
 
   // jogador
   $("me").hidden = !me;
@@ -1252,8 +1389,8 @@ function render() {
   $("bjActs").hidden = !bj;
   if (me) {
     $("meName").textContent = me.name;
-    $("meStack").textContent = fmt(me.stack);
-    $("meStack").classList.toggle("zero", me.stack === 0);
+    $("meStack").textContent = fmt(livre(me));
+    $("meStack").classList.toggle("zero", livre(me) === 0);
   }
   if (bj) { $("acts").hidden = true; renderBJ(me, isHost, turnP); }
   else if (me) {
@@ -1297,6 +1434,11 @@ function render() {
     }
   }
 
+  // a aposta que estou montando já aparece separada nas fichas do rodapé
+  const montando = !me || me.gone ? null : bj ? (S.phase === "idle" && me.stack && (!me.bet || bjEdit) ? bjAmt : null)
+    : myTurn && raiseOpen && me.bet + me.stack > S.currentBet ? raiseAmt : null;
+  renderFichas(me, montando);
+
   // dealer
   $("dealer").hidden = !isHost;
   if (isHost) renderDealer(turnP);
@@ -1321,11 +1463,24 @@ function render() {
       <div class="grow"><div class="nm">${esc(p.name)}${p.id === myId ? " (você)" : ""}${tags}</div>
         <div class="st">${p.id === S.toAct ? "⏳ pensando…" : esc(status)}</div></div>
       ${p.bet ? `<span class="bet num">${fmt(p.bet)}</span>` : ""}
-      <div class="stack num ${p.stack === 0 ? "zero" : ""}">${fmt(p.stack)}</div>
+      <div class="stack num ${livre(p) === 0 ? "zero" : ""}">${fmt(livre(p))}</div>
     </div>`;
   }).join("") : `<div class="empty">Ninguém ainda. Mostra o <b>QR Code</b> pra galera entrar.</div>`);
 
   $("log").innerHTML = S.log.slice(0, 30).map(l => `<div><span>${esc(l.t)}</span>${esc(l.m)}</div>`).join("");
+}
+
+// "Alicia aumentou pra 40": fica na tela até a rodada virar, pra quem olhar depois saber quem foi
+let raiserKey = null;
+function renderRaiser() {
+  const r = S.raiser, p = r && seatOf(r.id), el = $("raiser");
+  el.hidden = !p;
+  if (!p) { raiserKey = null; return; }
+  el.innerHTML = `${r.kind === "allin" ? "🔥" : "⬆️"} ${r.id === myId ? "Você" : esc(p.name)} ${{ allin: "foi all-in:", bet: "apostou", raise: "aumentou pra" }[r.kind]} <b class="num">${fmt(r.to)}</b>`;
+  const key = [S.hand, S.phase, r.id, r.to].join(":");
+  if (key === raiserKey) return;
+  raiserKey = key;
+  el.className = ""; void el.offsetWidth; el.className = "pop" + (r.kind === "allin" ? " allin" : "");
 }
 
 function renderDealer(turnP) {
@@ -1349,7 +1504,9 @@ function renderDealer(turnP) {
       const sel = picks[i] || [];
       return `<div class="pot"><b>${nome}: ${fmt(pt.amount)}</b> <span class="mut">· quem ganhou? (marque 2+ pra dividir)</span>
         <div class="pick">${pt.el.map(id => `<button data-pot="${i}" data-id="${esc(id)}" class="${sel.includes(id) ? "on" : ""}">${esc(seatOf(id).name)}</button>`).join("")}</div></div>`;
-    }).join("") + `<button class="gold" data-d="payout" style="width:100%;font-size:17px">Pagar e terminar a mão</button>`;
+    }).join("") + (ps.some(pt => pt.el.length > 1) ? `<button class="board ${boardOn ? "on" : ""}" data-d="board" aria-pressed="${boardOn}">🤝 A mesa ganhou
+        <small>As 5 cartas da mesa são a melhor mão de todos: quem sobrou divide</small></button>` : "")
+      + `<button class="gold" data-d="payout" style="width:100%;font-size:17px">Pagar e terminar a mão</button>`;
   } else if (S.closed) {
     h = S.hold ? `<div class="mut">Virada pausada. Usa o botão lá em cima quando quiser virar.</div>`
       : `<div class="mut">Todo mundo agiu no ${STREET_NAME[S.phase]}. Vira sozinho em ${AUTO_S}s — dá pra cancelar lá em cima.</div>`;
@@ -1382,7 +1539,7 @@ $("bFold").onclick = async () => {
   act({ type: "fold" });
 };
 $("bCall").onclick = () => act({ type: $("bCall").dataset.t });
-$("bRaise").onclick = () => { raiseOpen = !raiseOpen; raiseAmt = 0; render(); };
+$("bRaise").onclick = () => { raiseOpen = !raiseOpen; raiseAmt = 0; render(); if (raiseOpen) $("bRaiseOk").scrollIntoView({ block: "nearest" }); };
 $("raiseRange").oninput = e => {
   // o slider anda de 5 em 5 (as pontas continuam alcançáveis: mínimo e all-in)
   const r = e.target, v = Number(r.value), min = Number(r.min), max = Number(r.max);
@@ -1405,6 +1562,7 @@ $("dMain").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.pot !== undefined) {
     const i = b.dataset.pot, id = b.dataset.id, cur = picks[i] || [];
+    boardOn = false;
     picks[i] = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
     return render();
   }
@@ -1415,7 +1573,12 @@ $("dMain").onclick = e => {
     return ask("A banca abriu Blackjack? A mão acaba agora: só empata quem já marcou Blackjack.").then(ok => { if (ok) go(); });
   }
   const d = b.dataset.d;
-  if (d === "payout") act({ type: "payout", winners: picks }).then(ok => { if (ok) picks = {}; });
+  if (d === "payout") act({ type: "payout", winners: picks, board: boardOn });
+  else if (d === "board") {   // marca todo mundo em todos os potes
+    boardOn = !boardOn;
+    picks = boardOn ? Object.fromEntries(pots(S).map((pt, i) => [i, [...pt.el]])) : {};
+    render();
+  }
   else if (d === "reset") ask(`Recomeçar o jogo? Todo mundo volta com ${fmt(S.cfg.start)} fichas.`).then(ok => { if (ok) act({ type: "reset" }); });
   else if (d) act({ type: d });
 };
@@ -1508,9 +1671,9 @@ function newHandAnim(n, sb, bb, up) {
   fx("new", `<div class="t">Mão #${n}</div><div class="shuf">${backCard()}${backCard()}${backCard()}</div>
     <div class="sub">${up ? `<span style="color:#ff9a3c">⬆️ Blinds subiram!</span><br>` : ""}Blinds ${fmt(sb)}/${fmt(bb)} · embaralha e distribui!</div>`, 1900);
 }
-function winAnim(ws) {
+function winAnim(ws, board) {
   const txt = ws.map(w => `${esc(w.name)} <span style="color:var(--gold)">+${fmt(w.gain)}</span>`).join("<br>");
-  fx("win", `<div class="trophy">🏆</div><div class="t">${ws.length > 1 ? "Pote dividido!" : "Ganhou!"}</div><div class="sub">${txt}</div>`, 2400);
+  fx("win", `<div class="trophy">${board ? "🤝" : "🏆"}</div><div class="t">${board ? "A mesa ganhou!" : ws.length > 1 ? "Pote dividido!" : "Ganhou!"}</div><div class="sub">${txt}</div>`, 2400);
 }
 
 // ---------- som de "toc toc" no check (gerado na hora, sem arquivo) ----------
@@ -1567,7 +1730,7 @@ function animate(prev, cur) {
   if (cur.phase === "idle" && prev.phase !== "idle" && cur.hand === prev.hand) {
     const ws = cur.seats.map(p => { const o = prev.seats.find(q => q.id === p.id); return { name: p.name, gain: o ? p.stack - o.stack : 0 }; })
       .filter(w => w.gain > 0);
-    if (ws.length) winAnim(ws);
+    if (ws.length) winAnim(ws, cur.board);
   }
 }
 
