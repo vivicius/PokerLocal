@@ -1339,45 +1339,18 @@ function novaFicha(v, giro = 0) {   // ficha vista na diagonal: a face em cima e
 }
 const ALTURA = 5, GROSSURA = 7;   // fichas por pilha · quanto cada uma levanta a de cima
 function novoMonte(caixa, ...zonasEl) {   // serve pro pé da tela e pro pote; fichas: { el, v, z: onde está, giro }
-  const m = { fichas: [] };
-  m.limpa = () => { $(caixa).querySelectorAll(".ficha").forEach(el => el.remove()); m.fichas = []; };
-  m.foto = () => m.fichas.map(f => { const r = f.el.getBoundingClientRect(); return { v: f.v, giro: f.giro, z: f.z, x: r.left, y: r.top, ordem: +f.el.style.zIndex }; });
+  const m = { caixa, fichas: [] };
+  m.limpa = () => { m.fichas.forEach(pousa); $(caixa).querySelectorAll(".ficha").forEach(el => el.remove()); m.fichas = []; };
   m.lugar = f => { const r = $(caixa).getBoundingClientRect(); return { x: r.left + f.x, y: r.top + f.y }; };
-  // zonas = [[onde, valor], …]; vem = as novas estão a caminho: guarda o lugar delas e só mostra (e troca as que sobraram) no m.chegou
-  m.desenha = (zonas, espera, vem) => {
-    const chegando = [], falta = [], livres = [...m.fichas], fica = [];
-    // quem já está no lugar certo fica; depois aproveita as que sobraram do outro lado (elas deslizam até lá)
-    for (const [z, n] of zonas) for (const v of fichasDe(n)) {
-      const i = livres.findIndex(f => f.z === z && f.v === v);
-      if (i >= 0) fica.push(livres.splice(i, 1)[0]); else falta.push([z, v]);
-    }
-    let novas = 0;
-    falta.forEach(([z, v]) => {
-      const i = livres.findIndex(f => f.v === v);
-      let f = i >= 0 ? livres.splice(i, 1)[0] : null;
-      if (!f) {
-        const giro = Math.random() * 30 - 15;
-        f = { v, el: novaFicha(v, giro), giro };
-        if (vem) { f.el.classList.add("vindo"); chegando.push(f); }
-        else { f.el.classList.add("nova"); f.el.style.setProperty("--espera", espera + novas++ * 35 + "ms"); }
-        f.el.dataset.v = v; $(caixa).appendChild(f.el);
-      }
-      f.z = f.el.dataset.z = z; fica.push(f);
-    });
-    livres.forEach(f => vem ? delete f.el.dataset.z : f.el.remove());
-    m.fichas = fica;
-    m.arruma();
-    return { novas: chegando, sobras: livres };
+  m.cria = (z, v) => {
+    const giro = Math.random() * 30 - 15, f = { v, z, giro, el: novaFicha(v, giro) };
+    f.el.dataset.v = v; f.el.dataset.z = z; $(caixa).appendChild(f.el); m.fichas.push(f);
+    return f;
   };
-  // as fichas pousaram (pousos = onde): agora sim troca por miúdo ou graúdo, e cada uma escorrega de onde pousou pro lugar dela
-  m.chegou = ({ novas, sobras }, pousos = []) => {
-    const r = $(caixa).getBoundingClientRect(), livres = [...pousos];
-    sobras.forEach(f => f.el.remove());
-    novas.forEach((f, i) => {
-      f.el.classList.remove("vindo");
-      const k = livres.findIndex(c => c.v === f.v), c = k >= 0 ? livres.splice(k, 1)[0] : pousos[i % pousos.length];
-      if (c && f.el.isConnected && !semMexer()) f.el.animate([{ transform: `translate(${c.x - r.left}px, ${c.y - r.top}px)` }, { transform: f.el.style.transform }], { duration: 380, easing: "cubic-bezier(.3,.9,.4,1)" });
-    });
+  m.desenha = zonas => {   // monta do zero (só quando entra na mesa); zonas = [[onde, valor], …]
+    let i = 0;
+    for (const [z, n] of zonas) for (const v of fichasDe(n)) { const f = m.cria(z, v); f.el.classList.add("nova"); f.el.style.setProperty("--espera", i++ * 35 + "ms"); }
+    m.arruma();
   };
   m.arruma = () => {   // pilhas por valor em duas fileiras, a da frente encaixada nos vãos da de trás
     for (const z of new Set(m.fichas.map(f => f.z))) {
@@ -1399,7 +1372,6 @@ function novoMonte(caixa, ...zonasEl) {   // serve pro pé da tela e pro pote; f
   return m;
 }
 const montePe = novoMonte("fxMonte", "fxMao", "fxFrente"), montePote = novoMonte("pote", "poteZona");
-const alvoPote = () => $("pote").offsetWidth ? $("pote") : $("potBox");   // pote vazio some; as fichas saem do meio da mesa
 // tocou numa ficha (ou na plaquinha): ela dá uma cambalhota no ar; as de cima dela na pilha vão junto, em cascata
 // quanto mais tempo segurando, mais alto ela vai (pode sair da tela) e mais voltas dá
 const alturaFlip = ms => 40 + Math.min(Math.max(0, ms - 180) * .55, innerHeight * 2.5);
@@ -1421,7 +1393,7 @@ const dedos = new Map();   // cada dedo na tela: que fichas segura e desde quand
     const el = e.target.closest(".ficha, #fxPlaca"); if (!el || e.button) return;
     const f = m.fichas.find(x => x.el === el), els = f ? f.pilha.slice(f.pilha.indexOf(f)).reverse().map(x => x.el) : [el];   // a do topo sai primeiro
     if (!semMexer()) els.forEach(x => x.classList.add("aperta"));
-    dedos.set(e.pointerId, { f, els, t: performance.now() });
+    dedos.set(e.pointerId, { f, els, t: e.timeStamp });   // hora do dedo, não do código: o primeiro toque liga o som e pode atrasar
   });
   $(caixa).addEventListener("contextmenu", e => { if (e.target.closest(".ficha, #fxPlaca")) e.preventDefault(); });   // segurar não abre o menu do navegador
 });
@@ -1430,72 +1402,193 @@ const dedos = new Map();   // cada dedo na tela: que fichas segura e desde quand
   dedos.delete(e.pointerId);
   d.els.forEach(x => x.classList.remove("aperta"));
   if (tipo === "pointercancel") return;   // era pra rolar a página
-  const ms = performance.now() - d.t, h = alturaFlip(ms);
+  const ms = e.timeStamp - d.t, h = alturaFlip(ms);
   if (d.f && d.f.z === "fxFrente" && ms < 350 && tiraFicha(d.f.v)) return;   // toque rápido montando a aposta tira a ficha; segurar é sempre flip
   if (navigator.vibrate) navigator.vibrate(h > 150 && !semMexer() ? [10, Math.round(tempoFlip(h) * .82), 25] : 10);   // a que foi alto treme de novo quando cai
   d.els.forEach((x, i) => flip(x, i * 55, h));
 }));
 
 // ---------- fichas andando pela mesa ----------
-// elas escorregam direto de um lugar pro outro, sem sumir: a contagem só é refeita quando chegam
-let foto = { S: null, pote: [], pe: [] }, voos = [], divisao = null;   // onde as fichas estavam antes de redesenhar · viagens que saem no fim do render · quem levou quais fichas do pote
-const VOO = 700;
+// Cada ficha existe de verdade: ela só muda de lugar (minha mão, minha aposta, pote, linha de alguém). Nada é recontado do zero.
+// Trocar uma por outra só acontece quando não dá pra formar o valor (quebra) ou quando já não cabe mais ficha (junta).
+const VOO = 800;
 const soma = fs => fs.reduce((t, f) => t + f.v, 0);
-function viaja(fichas, esc, fim, tempo = VOO, fila = 10) {   // fichas = { v, giro, x, y, px, py }: de onde sai e onde chega
-  if (!fichas.length || document.hidden || semMexer()) return fim();
-  let faltam = fichas.length; const els = [];
-  fichas.forEach((c, i) => {
-    const el = novaFicha(c.v, c.giro); el.classList.add("voa"); els.push(el); document.body.appendChild(el);
-    el.animate([{ transform: `translate(${c.x}px, ${c.y}px)` }, { transform: `translate(${c.px}px, ${c.py}px) scale(${esc})` }],
-      { duration: tempo, delay: Math.min(i * fila, 160), easing: "cubic-bezier(.45,0,.2,1)", fill: "both" }).onfinish = () => { if (!--faltam) { els.forEach(x => x.remove()); fim(); } };
-  });
+const noMonte = z => z === "poteZona" ? montePote : montePe, em = z => noMonte(z).fichas.filter(f => f.z === z);
+const voando = new Set();   // o que está no ar agora (os avisos grandes esperam)
+let partindo = [];          // fichas que saíram do meu alcance e vão até a linha de alguém
+const onde = f => { const r = (f.clone || f.el).getBoundingClientRect(); return { x: r.left, y: r.top }; };
+function pousa(f) {         // aparece no lugar dela agora, esteja voando ou não
+  if (f.clone) { f.clone.remove(); f.clone = null; }
+  if (f.partes) { f.partes.forEach(x => x.el.remove()); f.partes = null; }
+  f.el.classList.remove("vindo"); voando.delete(f);
+}
+function desliza(f, de, ms = 380) {   // já está no monte certo: escorrega de um ponto até o lugar dela
+  const r = $(noMonte(f.z).caixa).getBoundingClientRect();
+  if (!semMexer()) f.el.animate([{ transform: `translate(${de.x - r.left}px, ${de.y - r.top}px)` }, { transform: f.el.style.transform }], { duration: ms, easing: "cubic-bezier(.3,.9,.4,1)" });
+}
+function planta(v, giro, de, para, i, fim) {   // a ficha que aparece voando por cima da tela
+  const el = novaFicha(v, giro); el.classList.add("voa");
+  if (!$("deal").hidden) el.style.zIndex = 19;   // aviso grande aberto: passa por trás dele
+  document.body.appendChild(el);
+  const alvo = `translate(${para.x}px, ${para.y}px)`, some = para.some;
+  el.animate([{ transform: `translate(${de.x}px, ${de.y}px)` }, ...(some ? [{ opacity: 1, offset: .85 }] : []), { transform: alvo + (some ? " scale(.5)" : ""), ...(some ? { opacity: 0 } : {}) }],
+    { duration: VOO, delay: Math.min(i * 3, 90), easing: "cubic-bezier(.45,0,.2,1)", fill: "both" }).onfinish = fim;
+  return el;
 }
 const centro = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - 22, y: Math.min(innerHeight, Math.max(-36, r.top + r.height / 2 - 18)) }; };
-function montinho(n, p) {   // valor sem ficha na tela (na linha de alguém, por exemplo): um montinho em volta daquele ponto
-  return fichasDe(n).slice(0, 15).map((v, i) => ({ v, giro: 0, x: p.x + (i % 3 - 1) * 20, y: p.y - Math.floor(i / 3) * GROSSURA + 8 }));
+const linhaDe = id => (id === "banca" ? $("seats").querySelector(".av.bank") : id && $("seats").querySelectorAll(".seat[data-p]")[S.seats.findIndex(p => p.id === id)]) || $("potBox");
+const notas = n => { const q = trocar(n, 1, false); return VALORES.flatMap(v => Array(q[v]).fill(v)); };   // o menor número de fichas
+
+function exata(fs, n) {   // fichas que somam n certinho, usando as maiores (sobra o miúdo); null = não dá
+  const g = VALORES.map(v => fs.filter(f => f.v === v)).filter(l => l.length), resto = [];
+  for (let i = g.length - 1, t = 0; i >= 0; i--) resto[i] = t += soma(g[i]);
+  let passos = 0;
+  const busca = (i, n) => {
+    if (!n) return [];
+    if (i === g.length || resto[i] < n || ++passos > 4000) return null;
+    const v = g[i][0].v;
+    for (let k = Math.min(Math.floor(n / v), g[i].length); k >= 0; k--) { const r = busca(i + 1, n - k * v); if (r) return [...g[i].slice(g[i].length - k), ...r]; }
+    return null;
+  };
+  return busca(0, n);
 }
-const paraPonto = (fs, p) => fs.map((f, i) => ({ ...f, px: p.x + (i % 3 - 1) * 5, py: p.y }));
+function quebra(f) {   // troca uma ficha por miúdo: as pequenas saem de baixo dela enquanto ela some devagar
+  const m = noMonte(f.z), p = f.p || onde(f), escondida = f.nasce || f.clone;
+  m.fichas.splice(m.fichas.indexOf(f), 1); pousa(f);
+  TROCO[f.v].forEach(([v, k]) => { for (; k; k--) Object.assign(m.cria(f.z, v), { p, nasce: true }); });
+  if (escondida || semMexer() || document.hidden) return f.el.remove();
+  delete f.el.dataset.z; f.el.style.zIndex = 900;
+  f.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: "ease-in", fill: "both" }).onfinish = () => f.el.remove();
+}
+function pega(z, n) {   // separa n dali; só faz troco se não tiver outro jeito, e com a menor ficha que resolve
+  for (let i = 0; i < 80; i++) {
+    const fs = em(z), s = n >= soma(fs) ? fs : exata(fs, n); if (s) return s;
+    let r = n; const sobra = [...fs].sort((a, b) => b.v - a.v).filter(f => f.v > r || (r -= f.v, false));
+    quebra(sobra[sobra.length - 1]);
+  }
+  return [];
+}
+function leva(fs, z) {   // muda de lugar
+  const para = noMonte(z);
+  fs.forEach(f => {
+    const de = noMonte(f.z); f.p = f.p || onde(f);
+    de.fichas.splice(de.fichas.indexOf(f), 1);
+    if (de !== para) { pousa(f); f.el.classList.remove("nova", "aperta"); $(para.caixa).appendChild(f.el); f.vai = true; }
+    f.z = f.el.dataset.z = z; para.fichas.push(f);
+  });
+}
+function saem(fs, id) {   // vão embora pra linha de alguém
+  fs.forEach(f => { const m = noMonte(f.z); partindo.push({ f, id, p: f.p || onde(f) }); m.fichas.splice(m.fichas.indexOf(f), 1); pousa(f); f.el.remove(); });
+}
+function entreMim(a, b) {   // da minha mão pra aposta e vice-versa
+  const n = Math.min(-falta(a), falta(b)); if (n <= 0) return;
+  const s = exata(em(a), n); if (s) return leva(s, b);
+  // antes de fazer troco, tenta recombinar o que já está na mão e na aposta
+  const F = em("fxFrente"), M = em("fxMao"), u = exata([...M, ...F], soma(F) + (b === "fxFrente" ? n : -n));
+  if (!u) return leva(pega(a, n), b);
+  const quero = {}; u.forEach(f => quero[f.v] = (quero[f.v] || 0) + 1);
+  const volta = F.filter(f => !(quero[f.v] > 0 && quero[f.v]--)), vai = M.reverse().filter(f => quero[f.v] > 0 && quero[f.v]--);
+  leva(volta, "fxMao"); leva(vai, "fxFrente");
+}
 function reparte(fichas, gente) {   // dá cada ficha pra quem ainda tem mais a receber; gente = [{ id, n }]
   const g = gente.map(x => ({ ...x, falta: x.n, fs: [] }));
   if (g.length) [...fichas].sort((a, b) => b.v - a.v).forEach(f => { const x = g.reduce((a, b) => b.falta > a.falta ? b : a); x.fs.push(f); x.falta -= f.v; });
   return g;
 }
-function dividePote() {   // a mão acabou: quem leva quais fichas do pote
-  const antes = poteAntes;
-  if (!antes || S.phase !== "idle" || antes.fase === "idle") return null;
-  const ps = S.seats.filter(p => antes.gente[p.id]).map(p => ({ id: p.id, n: livre(p) - antes.gente[p.id].livre, frente: antes.gente[p.id].frente }));
-  const ganhou = ps.filter(p => p.n > 0), daMesa = foto.pote.length ? foto.pote[0] : centro($("potBox"));
-  if (!isBJ(S) && soma(foto.pote) === ganhou.reduce((t, p) => t + p.n, 0))
-    return reparte(foto.pote, ganhou).map(g => g.fs.length ? g : { ...g, fs: montinho(g.n, daMesa) });
-  // blackjack: a banca paga por fora e recolhe de quem perdeu
-  const perdeu = isBJ(S) ? ps.filter(p => p.n <= 0).reduce((t, p) => t + p.frente, 0) : 0;
-  return [...ganhou, ...(perdeu ? [{ id: "banca", n: perdeu }] : [])].map(g => ({ ...g, fs: montinho(g.n, daMesa) }));
-}
-const linhaDe = id => id === "banca" ? $("seats").querySelector(".av.bank") : $("seats").querySelectorAll(".seat[data-p]")[S.seats.findIndex(p => p.id === id)];
-const emOrdem = fs => [...fs].sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-function proMeuMonte(fs, troca) {   // o monte vem inteiro, do jeito que estava na mesa, e encosta no meu
-  const z = $("fxMao").getBoundingClientRect(), xs = fs.map(f => f.x), ys = fs.map(f => f.y), x0 = Math.min(...xs), larg = Math.max(...xs) - x0;
-  const dx = Math.max(z.left, Math.min(z.right - 44 - larg, z.left + (z.width - 44 - larg) / 2)) - x0, dy = z.bottom - 42 - Math.max(...ys);
-  const v = emOrdem(fs).map(f => ({ ...f, px: f.x + dx, py: f.y + dy }));
-  viaja(v, 1, () => montePe.chegou(troca, v.map(f => ({ v: f.v, x: f.px, y: f.py }))), 900, 2);
-}
 
-let poteAntes = null;
-function renderPote(pot) {   // o pote em fichas; as dos outros saem da linha de cada um na lista (as minhas saem do pé da tela)
-  const antes = poteAntes, key = [pot, S.cfg.start, S.cfg.bb].join();
-  poteAntes = { pot, key, fase: S.phase, gente: Object.fromEntries(S.seats.map(p => [p.id, { livre: livre(p), frente: naFrente(p) }])) };
-  if (!antes) montePote.limpa();
-  const quem = !antes || pot <= antes.pot ? [] : S.seats.map(p => ({ id: p.id, n: naFrente(p) - (antes.gente[p.id]?.frente ?? naFrente(p)) })).filter(p => p.n > 0);
-  const vem = quem.some(p => p.id !== myId), troca = !antes || antes.key !== key ? montePote.desenha([["poteZona", pot]], antes && pot > antes.pot ? 480 : 0, vem) : null;
-  if (!antes) return;
-  if (vem && troca) voos.push(() => {   // cada um empurra a aposta da linha dele até o lugar certo no pote (a minha sai do pé da tela)
-    const fs = reparte(troca.novas.map(f => ({ v: f.v, giro: f.giro, f })), quem).flatMap(g => {
-      const de = centro(g.id === myId ? $("fxFrente") : linhaDe(g.id));
-      return g.fs.map((c, i) => { const l = montePote.lugar(c.f); return { ...c, ordem: +c.f.el.style.zIndex, x: de.x + (i % 3 - 1) * 20, y: de.y - Math.floor(i / 3) * GROSSURA, px: l.x, py: l.y }; });
+let poteAntes = null, alvo = {};   // como estava antes · quanto tem que ter em cada lugar
+const falta = z => alvo[z] - soma(em(z));
+function acerta(me, pot) {   // leva cada ficha pra onde ela tem que estar agora. O pote só mostra o que já saiu da minha frente
+  const antes = poteAntes, bj = isBJ(S), minha = me ? naFrente(me) : 0, ficou = me ? fxTela.vaiFicar : 0;
+  poteAntes = { eu: !!me, fase: S.phase, gente: Object.fromEntries(S.seats.map(p => [p.id, { livre: livre(p), frente: naFrente(p) }])) };
+  alvo = { fxMao: me ? livre(me) + minha - ficou : 0, fxFrente: ficou, poteZona: pot - minha };
+  if (!antes || antes.eu !== !!me) {
+    montePe.limpa(); montePote.limpa(); partindo = [];
+    montePe.desenha([["fxMao", alvo.fxMao], ["fxFrente", ficou]]); montePote.desenha([["poteZona", alvo.poteZona]]);
+    return;
+  }
+  if (!["fxMao", "fxFrente", "poteZona"].some(falta)) return;
+  const fim = S.phase === "idle" && antes.fase !== "idle", fora = bj ? "banca" : "mesa";
+  const outros = S.seats.filter(p => p.id !== myId && antes.gente[p.id]).map(p => ({ id: p.id, n: livre(p) - antes.gente[p.id].livre, frente: antes.gente[p.id].frente }));
+  const ganhou = outros.filter(p => p.n > 0);
+  const passa = (a, b) => { const n = Math.min(-falta(a), falta(b)); if (n > 0) leva(pega(a, n), b); };
+  if (fim && bj && me && antes.gente[myId]) {   // perdi pra banca: quem vai embora é a minha aposta, não as da mão
+    const o = antes.gente[myId], perdi = Math.min(o.livre + o.frente - livre(me) - minha, soma(em("fxFrente")));
+    if (perdi > 0) saem(pega("fxFrente", perdi), "banca");
+  }
+  entreMim("fxMao", "fxFrente"); entreMim("fxFrente", "fxMao");
+  passa("fxFrente", "poteZona");                                        // rodada fechou
+  if (!(bj && fim)) { passa("poteZona", "fxMao"); passa("poteZona", "fxFrente"); }   // ganhei, ou o dealer desfez
+  passa("fxMao", "poteZona");
+  let q = falta("poteZona");
+  if (q > 0) for (const g of [...outros.filter(p => p.n < 0), { n: -q }]) {   // aposta dos outros
+    const k = Math.min(-g.n, q); q -= k;
+    if (k > 0) notas(k).forEach(v => Object.assign(montePote.cria("poteZona", v), { de: g.id || "mesa", vai: true }));
+  }
+  else if (q < 0) {
+    const quem = bj ? ganhou.map(g => ({ id: g.id, n: Math.min(g.n, g.frente) })) : ganhou, resto = -q - quem.reduce((t, g) => t + g.n, 0);
+    if (resto > 0) quem.push({ id: fora, n: resto });
+    reparte(pega("poteZona", -q), quem).forEach(g => saem(g.fs, g.id));
+  }
+  for (const z of ["fxMao", "fxFrente"]) {   // o que sobrou veio (ou foi) de fora: banca, rebuy, acerto do dealer
+    const n = falta(z);
+    if (n > 0) fichasDe(n).forEach(v => Object.assign(montePe.cria(z, v), { de: fora, vai: true }));
+    else if (n < 0) saem(pega(z, -n), z === "fxFrente" && fim && ganhou.length ? ganhou[0].id : fora);
+  }
+  montePe.arruma(); montePote.arruma();
+  decola();
+  clearTimeout(tJunta); tJunta = setTimeout(junta, 900);
+}
+function decola() {   // a tela já está no lugar: solta as fichas, cada uma direto pro ponto exato dela
+  const parado = document.hidden || semMexer(), conta = {};
+  const saindoDe = id => { const p = centro(linhaDe(id)), i = conta[id] = (conta[id] ?? -1) + 1; return { x: p.x + (i % 3 - 1) * 20, y: p.y - Math.floor(i / 3) * GROSSURA + 8 }; };
+  const fs = [...montePe.fichas, ...montePote.fichas].filter(f => f.vai || f.nasce).sort((a, b) => a.el.style.zIndex - b.el.style.zIndex);
+  fs.forEach((f, i) => {
+    const m = noMonte(f.z), de = f.de ? saindoDe(f.de) : f.p, vai = f.vai; f.vai = f.nasce = f.de = null;
+    if (parado) return;
+    if (!vai) return desliza(f, de);
+    const para = m.lugar(f); f.el.classList.add("vindo"); voando.add(f);
+    const c = f.clone = planta(f.v, f.giro, de, para, i, () => {
+      if (f.clone !== c) return;
+      pousa(f); const l = m.lugar(f);
+      if (Math.abs(l.x - para.x) + Math.abs(l.y - para.y) > 1.5) desliza(f, para);   // o lugar mudou enquanto ela vinha
     });
-    viaja(emOrdem(fs), 1, () => montePote.chegou(troca));
   });
-  (divisao || []).filter(g => g.id !== myId).forEach(g => voos.push(() => { const l = linhaDe(g.id); if (l) viaja(paraPonto(emOrdem(g.fs), centro(l)), .5, () => {}); }));
+  const vao = partindo; partindo = [];
+  if (!parado) vao.forEach(({ f, id, p }, i) => { const c = centro(linhaDe(id)); voando.add(p); const el = planta(f.v, f.giro, p, { x: c.x + (i % 3 - 1) * 5, y: c.y, some: true }, i, () => { el.remove(); voando.delete(p); }); });
+}
+let tJunta = null;
+function junta() {   // monte grande demais: com tudo parado, algumas pequenas se juntam e viram uma maior
+  if (!S || !room) return;
+  const cheio = [["poteZona", 40, 30], ["fxMao", 60, 48]].filter(([z, max]) => em(z).length > max);
+  if (!cheio.length) return;
+  if (voando.size || dedos.size || !$("deal").hidden || (fxTela && fxTela.previa)) { tJunta = setTimeout(junta, 700); return; }
+  cheio.forEach(([z, , meta]) => {
+    const m = noMonte(z), guarda = z === "fxMao" ? 4 : 0, novas = [];   // na mão, fica sempre um pouco de miúdo
+    m.fichas.forEach(f => f.p = onde(f));
+    while (em(z).length > meta) {
+      const tem = v => em(z).filter(f => f.v === v), qtd = T => TROCO[T].reduce((t, x) => t + x[1], 0);
+      const T = Object.keys(TROCO).map(Number).filter(T => TROCO[T].every(([v, k]) => tem(v).length >= k + guarda)).sort((a, b) => qtd(b) - qtd(a) || a - b)[0];
+      if (!T) break;
+      const usa = TROCO[T].flatMap(([v, k]) => tem(v).slice(-k)), f = m.cria(z, T);
+      m.fichas = m.fichas.filter(x => !usa.includes(x));
+      f.partes = usa.flatMap(x => { if (!x.partes) return [x]; const p = x.partes; x.partes = null; x.el.remove(); return p; });
+      f.el.classList.add("vindo");
+    }
+    m.arruma();
+    const r = $(m.caixa).getBoundingClientRect();
+    m.fichas.filter(f => f.partes).forEach(f => {
+      const ps = f.partes; if (semMexer() || document.hidden) return pousa(f);
+      voando.add(f);
+      ps.forEach((x, i) => { delete x.el.dataset.z; x.el.classList.remove("nova", "base");
+        x.el.animate([{ transform: `translate(${x.p.x - r.left}px, ${x.p.y - r.top}px)` }, { transform: f.el.style.transform }], { duration: 520, delay: i * 25, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" })
+          .onfinish = i < ps.length - 1 ? null : () => {   // chegaram todas: a maior surge por cima
+            if (f.partes !== ps) return;
+            f.partes = null; f.el.classList.remove("vindo"); f.el.style.zIndex = +f.el.style.zIndex + 1;
+            f.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }).onfinish = () => { ps.forEach(y => y.el.remove()); voando.delete(f); };
+          }; });
+    });
+  });
 }
 const placa = b => {   // disco fino, na mesma perspectiva das fichas
   const [face, lado, tinta] = b === "BIG" ? ["#f2c14e", "#a97c1c", "#2b1d00"] : ["#5aa9f5", "#2a6cab", "#06223d"];
@@ -1512,36 +1605,16 @@ function renderFichas(me, montando) {   // montando = aposta que estou escolhend
   if ($("fxPlaca").dataset.b !== String(blind)) { $("fxPlaca").dataset.b = blind; $("fxPlaca").innerHTML = blind ? placa(blind) : ""; }
   $("fxPlaca").hidden = !blind; $("fxPlaca").setAttribute("aria-label", blind === "BIG" ? "Você é o big blind" : "Você é o small blind");
   $("fxMonte").classList.toggle("temPlaca", !!blind);
-  const antes = fxTela, key = [mao, frente, vaiFicar, S.cfg.start, S.cfg.bb].join();
-  fxTela = { mao, frente, previa, vaiFicar, fase: S.phase, key };
+  fxTela = { previa, vaiFicar };
   $("fxMaoLbl").innerHTML = `${previa ? "Sobram" : "Suas fichas"} <b class="num">${fmt(mao + frente - vaiFicar)}</b>`;
   $("fxFrenteLbl").innerHTML = previa ? `Vai pôr <b class="num">${fmt(isBJ(S) ? vaiFicar : vaiFicar - frente)}</b>` : frente ? `Você já pôs <b class="num">${fmt(frente)}</b>` : "";
   $("fxMonte").classList.toggle("previa", previa);
-  const fim = !!antes && S.phase === "idle" && antes.fase !== "idle", dMao = antes ? mao - antes.mao : 0, dFrente = antes ? frente - antes.frente : 0;
-  const parado = !antes || !fim && (previa || antes.previa);   // a aposta escolhida já estava separada na tela
-  const doPote = !parado && dMao > 0 && (fim || dFrente >= 0);
-  if (!antes) montePe.limpa();
   $("fxMonte").classList.toggle("temAposta", vaiFicar > 0);
-  const troca = !antes || antes.key !== key ? montePe.desenha([["fxMao", mao + frente - vaiFicar], ["fxFrente", vaiFicar]], 0, doPote) : null;
-  if (parado) return;
-  const apostadas = foto.pe.filter(f => f.z === "fxFrente");
-  if (doPote) voos.push(() => proMeuMonte((divisao || []).find(g => g.id === myId)?.fs || montinho(dMao, centro(alvoPote())), troca));   // ganhou, ou o dealer deu fichas
-  else if (dFrente > 0 || dFrente < 0 && dMao > 0) return;  // apostou ou a aposta voltou: as próprias fichas deslizam no monte
-  else if (dFrente < 0) voos.push(() => {                   // rodada fechou: vai pro pote (ou direto pra quem levou)
-    const l = fim && divisao?.length && linhaDe(divisao[0].id), vagas = [...montePote.fichas];
-    if (l) return viaja(paraPonto(apostadas, centro(l)), .5, () => {});
-    viaja(emOrdem(apostadas).map((f, i) => {   // pousa em cima de uma igual, que o pote já conta essa aposta
-      const k = vagas.findIndex(x => x.v === f.v), a = k >= 0 ? vagas.splice(k, 1)[0] : montePote.fichas[i % (montePote.fichas.length || 1)], p = a ? montePote.lugar(a) : centro(alvoPote());
-      return { ...f, px: p.x, py: p.y };
-    }), 1, () => {});
-  });
-  else if (dMao < 0) voos.push(() => viaja(paraPonto(montinho(-dMao, centro($("fxMao"))), centro(alvoPote())), .5, () => {}));
 }
 
 function render() {
   if (!S || !room) return;
-  if (foto.S !== S) foto = { S, pote: montePote.foto(), pe: montePe.foto() };   // chegou novidade: guarda onde as fichas estavam
-  divisao = dividePote(); voos = [];
+  [montePe, montePote].forEach(m => m.fichas.forEach(f => f.p = onde(f)));   // onde cada ficha está antes de redesenhar
   const me = seatOf(myId), isHost = S.hostId === myId;
   $("bLeave").textContent = isHost ? "Encerrar mesa" : "Sair da mesa";
   $("logCard").hidden = !isHost;
@@ -1658,8 +1731,7 @@ function render() {
       <div class="stack num ${livre(p) === 0 ? "zero" : ""}">${fmt(livre(p))}</div>
     </div>`;
   }).join("") : `<div class="empty">Ninguém ainda. Mostra o <b>QR Code</b> pra galera entrar.</div>`);
-  renderPote(pot);
-  voos.forEach(v => v());   // a tela já está no lugar: solta as fichas
+  acerta(me, pot);
 
   $("log").innerHTML = S.log.slice(0, 30).map(l => `<div><span>${esc(l.t)}</span>${esc(l.m)}</div>`).join("");
 }
@@ -1823,7 +1895,12 @@ $("bLeave").onclick = async () => {
 // ---------- animações (fila: uma de cada vez) ----------
 const fxQ = []; let fxBusy = false, fxTimer = null;
 const backCard = (d = 0) => `<div class="c" style="--d:${d}s"><i class="back" style="animation:none"></i></div>`;
-function fx(cls, html, ms) { fxQ.push({ cls, html, ms }); if (!fxBusy) fxNext(); }
+function fx(cls, html, ms) {
+  fxQ.push({ cls, html, ms }); if (fxBusy) return;
+  fxBusy = true; const limite = Date.now() + 2500;   // primeiro as fichas chegam, depois o aviso entra
+  const espera = () => fxTimer = setTimeout(() => voando.size && Date.now() < limite ? espera() : fxNext(), 40);
+  espera();
+}
 function fxNext() {
   const el = $("deal"), it = fxQ.shift();
   if (!it) { fxBusy = false; el.hidden = true; return; }
