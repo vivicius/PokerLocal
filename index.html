@@ -246,9 +246,6 @@
   .pick button { padding: 18px 10px; font-size: 19px; border-radius: 14px; background: #1b5e45; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pick button.on { background: var(--gold); color: var(--gold-ink); border-color: #fff3c4; }
   .pick button.on::before { content: "✓ "; }
-  #dealer .board { width: 100%; margin-bottom: 8px; padding: 13px 10px; font-size: 17px; border-radius: 14px; background: #1b5e45; border: 2px solid transparent; }
-  #dealer .board small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--mut); }
-  #dealer .board.on { background: var(--gold); color: var(--gold-ink); border-color: #fff3c4; } #dealer .board.on small { color: inherit; }
   details summary { cursor: pointer; color: var(--mut); font-size: 14px; padding: 6px 0; }
   .adm { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
   .adm .arr { padding: 12px 0; width: 42px; flex: none; font-size: 17px; background: #1b5e45; }
@@ -544,7 +541,7 @@ const FIREBASE_CONFIG = {
       <li><b>Turn</b>: abre a 4ª carta. Apostas.</li>
       <li><b>River</b>: abre a 5ª carta. Última rodada de apostas.</li>
       <li><b>Showdown</b>: quem sobrou mostra as cartas e a melhor mão leva.</li>
-      <li><b>A mesa ganhou</b>: se a melhor mão são as próprias 5 cartas abertas (uma sequência na mesa, por exemplo) e ninguém tem nada melhor, quem sobrou divide o pote.</li>
+      <li><b>Empate pela mesa</b>: se a melhor mão são as próprias 5 cartas abertas (uma sequência na mesa, por exemplo) e ninguém tem nada melhor, quem sobrou divide o pote.</li>
     </ul>
     <h3>Na sua vez</h3>
     <ul>
@@ -647,7 +644,7 @@ function norm(s) {
     phase: s.phase || "idle", hand: s.hand || 0, btnId: s.btnId || null, sbId: s.sbId || null, bbId: s.bbId || null,
     toAct: s.toAct || null, closed: !!s.closed, hold: !!s.hold, currentBet: s.currentBet || 0, minRaise: s.minRaise || 0,
     log: arr(s.log), undo: arr(s.undo), lastAt: s.lastAt || 0,
-    raiser: s.raiser || null, board: !!s.board,   // quem fez a última aposta da rodada · a última mão foi "a mesa ganhou"
+    raiser: s.raiser || null,   // quem fez a última aposta da rodada
   };
 }
 
@@ -909,7 +906,7 @@ function apply(s, a) {
       const sb = elig.length === 2 ? btn : nextFrom(s, btn.id, p => p.inHand);
       const bb = nextFrom(s, sb.id, p => p.inHand);
       s.hand++; const bl = blindsFor(s.cfg, s.hand); s.btnId = btn.id; s.sbId = sb.id; s.bbId = bb.id;
-      s.phase = "preflop"; s.closed = false; s.raiser = null; s.board = false;
+      s.phase = "preflop"; s.closed = false; s.raiser = null;
       put(sb, bl.sb); sb.last = `SB ${fmt(sb.bet)}`;
       put(bb, bl.bb); bb.last = `BB ${fmt(bb.bet)}`;
       s.currentBet = Math.max(sb.bet, bb.bet); s.minRaise = bl.bb;
@@ -945,17 +942,16 @@ function apply(s, a) {
       if (s.phase !== "showdown") throw "Ainda não é o showdown";
       const ps = pots(s), w = a.winners || {};
       ps.forEach((pt, i) => {
-        let ids = a.board || pt.el.length === 1 ? pt.el : arr(w[i]).filter(id => pt.el.includes(id));
+        let ids = pt.el.length === 1 ? pt.el : arr(w[i]).filter(id => pt.el.includes(id));
         if (!ids.length) throw `Escolhe quem ganhou o ${i ? "side pot " + i : "pote principal"}`;
         const ws = s.seats.filter(p => ids.includes(p.id));
         const share = Math.floor(pt.amount / ws.length), rest = pt.amount % ws.length;
         ws.forEach((p, k) => p.stack += share + (k < rest ? 1 : 0));
         const nome = ps.length > 1 ? (i ? `side pot ${i}` : "pote principal") : "pote";
         log(pt.el.length === 1 && ps.length > 1 ? `${ws[0].name} recebeu de volta ${fmt(pt.amount)}`
-          : a.board ? `🤝 A mesa ganhou: ${lista(ws.map(p => p.name))} dividiram o ${nome}: ${fmt(pt.amount)}`
-          : `🏆 ${lista(ws.map(p => p.name))} levou o ${nome}: ${fmt(pt.amount)}${ws.length > 1 ? " (dividido)" : ""}`);
+          : `🏆 ${lista(ws.map(p => p.name))} ${ws.length > 1 ? "levaram" : "levou"} o ${nome}: ${fmt(pt.amount)}${ws.length > 1 ? " (dividido)" : ""}`);
       });
-      endHand(); s.board = !!a.board;
+      endHand();
       break;
     }
     case "reset": {   // fim de jogo: todo mundo volta com as fichas iniciais
@@ -1024,7 +1020,7 @@ try { db = firebase.initializeApp(FIREBASE_CONFIG).database(); } catch (e) { con
 const MESA = "MESA";
 let room = null, ref = null, S = null, online = {}, loaded = false, wasMyTurn = false;
 let stepsKey = null;
-let raiseOpen = false, raiseAmt = 0, picks = {}, boardOn = false;
+let raiseOpen = false, raiseAmt = 0, picks = {};
 
 async function act(a) {
   if (!ref || !loaded) { toast("Ainda conectando…"); return false; }
@@ -1045,7 +1041,7 @@ async function act(a) {
 
 function enterRoom(code) {
   if (ref) ref.off();
-  room = code; loaded = false; S = null; raiseOpen = false; picks = {}; boardOn = false; fxTela = poteAntes = null; bjAmt = null; bjEdit = false;
+  room = code; loaded = false; S = null; raiseOpen = false; picks = {}; fxTela = poteAntes = null; bjAmt = null; bjEdit = false;
   $("lobby").hidden = true; $("room").hidden = false; $("helpBtn").hidden = true;
   ref = db.ref(`mesas/${code}/jogo`); let loadedOnce = false;
   ref.on("value", snap => {
@@ -1439,7 +1435,7 @@ function render() {
   }
   renderAuto();
   renderRaiser();
-  if (S.phase !== "showdown") { picks = {}; boardOn = false; }
+  if (S.phase !== "showdown") picks = {};
 
   // jogador
   $("me").hidden = !me;
@@ -1563,9 +1559,7 @@ function renderDealer(turnP) {
       const sel = picks[i] || [];
       return `<div class="pot"><b>${nome}: ${fmt(pt.amount)}</b> <span class="mut">· quem ganhou? (marque 2+ pra dividir)</span>
         <div class="pick">${pt.el.map(id => `<button data-pot="${i}" data-id="${esc(id)}" class="${sel.includes(id) ? "on" : ""}">${esc(seatOf(id).name)}</button>`).join("")}</div></div>`;
-    }).join("") + (ps.some(pt => pt.el.length > 1) ? `<button class="board ${boardOn ? "on" : ""}" data-d="board" aria-pressed="${boardOn}">🤝 A mesa ganhou
-        <small>As 5 cartas da mesa são a melhor mão de todos: quem sobrou divide</small></button>` : "")
-      + `<button class="gold" data-d="payout" style="width:100%;font-size:17px">Pagar e terminar a mão</button>`;
+    }).join("") + `<button class="gold" data-d="payout" style="width:100%;font-size:17px">Pagar e terminar a mão</button>`;
   } else if (turnP && turnP.id !== myId) {
     const nm = esc(turnP.name), paga = S.currentBet > turnP.bet;
     tools = `<div class="mut" style="margin-bottom:6px">Celular de ${nm} falhou${online[turnP.id] ? "" : " (está offline)"}? Joga no lugar:</div>
@@ -1617,7 +1611,6 @@ $("dMain").onclick = $("dTools").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.pot !== undefined) {
     const i = b.dataset.pot, id = b.dataset.id, cur = picks[i] || [];
-    boardOn = false;
     picks[i] = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
     return render();
   }
@@ -1628,12 +1621,7 @@ $("dMain").onclick = $("dTools").onclick = e => {
     return ask("A banca abriu Blackjack? A mão acaba agora: só empata quem já marcou Blackjack.").then(ok => { if (ok) go(); });
   }
   const d = b.dataset.d;
-  if (d === "payout") act({ type: "payout", winners: picks, board: boardOn });
-  else if (d === "board") {   // marca todo mundo em todos os potes
-    boardOn = !boardOn;
-    picks = boardOn ? Object.fromEntries(pots(S).map((pt, i) => [i, [...pt.el]])) : {};
-    render();
-  }
+  if (d === "payout") act({ type: "payout", winners: picks });
   else if (d === "reset") ask(`Recomeçar o jogo? Todo mundo volta com ${fmt(S.cfg.start)} fichas.`).then(ok => { if (ok) act({ type: "reset" }); });
   else if (d) act({ type: d });
 };
@@ -1726,9 +1714,9 @@ function newHandAnim(n, sb, bb, up) {
   fx("new", `<div class="t">Mão #${n}</div><div class="shuf">${backCard()}${backCard()}${backCard()}</div>
     <div class="sub">${up ? `<span style="color:#ff9a3c">⬆️ Blinds subiram!</span><br>` : ""}Blinds ${fmt(sb)}/${fmt(bb)} · embaralha e distribui!</div>`, 1900);
 }
-function winAnim(ws, board) {
+function winAnim(ws) {
   const txt = ws.map(w => `${esc(w.name)} <span style="color:var(--gold)">+${fmt(w.gain)}</span>`).join("<br>");
-  fx("win", `<div class="trophy">${board ? "🤝" : "🏆"}</div><div class="t">${board ? "A mesa ganhou!" : ws.length > 1 ? "Pote dividido!" : "Ganhou!"}</div><div class="sub">${txt}</div>`, 2400);
+  fx("win", `<div class="trophy">🏆</div><div class="t">${ws.length > 1 ? "Pote dividido!" : "Ganhou!"}</div><div class="sub">${txt}</div>`, 2400);
 }
 
 // ---------- som de "toc toc" no check (gerado na hora, sem arquivo) ----------
@@ -1788,7 +1776,7 @@ function animate(prev, cur) {
   if (cur.phase === "idle" && prev.phase !== "idle" && cur.hand === prev.hand) {
     const ws = cur.seats.map(p => { const o = prev.seats.find(q => q.id === p.id); return { name: p.name, gain: o ? p.stack - o.stack : 0 }; })
       .filter(w => w.gain > 0);
-    if (ws.length) winAnim(ws, cur.board);
+    if (ws.length) winAnim(ws);
   }
 }
 
