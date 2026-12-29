@@ -87,36 +87,43 @@
   .up { color: var(--ok); } .down { color: #ff8a8d; }
 
   /* sala */
+  #room { overflow-x: clip; }   /* nada que salte na tela pode alargar a página: a barra das fichas alargaria junto */
   #top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  #rulesBtn { padding: 8px 14px; font-size: 14px; background: rgba(90,169,245,.16); border: 1px solid var(--blue); color: #bfe0ff; }
-  #qrBtn { padding: 8px 14px; font-size: 14px; background: var(--gold); color: var(--gold-ink); }
+  #top button { padding: 8px 14px; font-size: 14px; background: none; border: 1px solid var(--line); color: var(--mut); }
   #qrBox { background: #fff; border-radius: 14px; padding: 14px; margin: 4px auto 12px; width: min(76vw, 300px); }
   #qrBox svg, #qrBox img { display: block; width: 100%; height: auto; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; flex: none; }
   .dot.on { background: var(--ok); }
   .dot[hidden] { display: none; }
 
-  #potBox { text-align: center; padding: 10px 0 4px; }
   .street { display: inline-block; font-family: var(--display); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
   .street.live { color: var(--gold); border-color: var(--gold); }
-  #potBox { position: relative; }
-  #pote { position: relative; isolation: isolate; height: 98px; max-width: 320px; margin: 0 auto; border: 2px dashed rgba(242,193,78,.4); border-radius: 49px; background: rgba(0,0,0,.12); }
+  /* a mesa: cartas, pote e o recado num quadro só */
+  #potBox { margin-top: 12px; padding: 16px 14px 12px; text-align: center; border-radius: 30px; border: 1px solid rgba(242,193,78,.32);
+    background: radial-gradient(ellipse at 50% 35%, #1a6b4a, #0e4431 75%); box-shadow: inset 0 0 0 5px rgba(0,0,0,.16), 0 6px 18px rgba(0,0,0,.28); }
+  #potLinha { display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; margin-top: 6px; }
+  #pote { position: relative; isolation: isolate; height: 94px; }
   #poteZona { position: absolute; inset: 0; }
-  #potLinha { display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-top: 4px; font-size: 15px; color: var(--mut); }
-  #potVal { font-family: var(--display); font-size: 38px; font-weight: 700; color: var(--gold); line-height: 1.1; }
-  #potSub { color: var(--mut); font-size: 14px; }
+  .potNum { text-align: left; padding-left: 10px; line-height: 1.05; }
+  #potLbl { display: block; font-size: 13px; color: var(--mut); }
+  #potVal { font-family: var(--display); font-size: 42px; font-weight: 700; color: var(--gold); }
+  #potSub { color: #c3dfd1; font-size: 14px; margin-top: 4px; }
   .vazio #potLinha { display: none; }
-  .vazio #potSub { position: absolute; left: 0; right: 0; top: 10px; height: 98px; display: grid; place-content: center; font-size: 15px; }   /* sem fichas no pote, o recado fica dentro dele */
+  .vazio #potSub { min-height: 74px; margin: 0; display: grid; place-content: center; font-size: 15px; }
   .sair { display: flex; gap: 8px; margin-top: 12px; } .sair button { flex: 1; font-size: 14px; color: var(--mut); }
 
   /* quem aumentou: acompanha a rolagem */
-  #raiser { position: sticky; top: 8px; z-index: 4; margin-top: 8px; padding: 9px 14px; border-radius: 14px; text-align: center; overflow-wrap: anywhere;
-    background: #3b2c0a; border: 2px solid var(--gold); color: var(--gold); box-shadow: 0 4px 14px rgba(0,0,0,.35);
-    font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2; }
+  #raiser { position: sticky; top: 8px; z-index: 4; margin-top: 10px; padding: 9px 14px; border-radius: 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    background: #3b2c0a; color: var(--gold); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  #raiser[hidden] { display: none; }
+  #raiser .quem { font-family: var(--display); font-size: clamp(16px, 4.7vw, 19px); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  #raiser .vez { flex: none; max-width: 42%; font-size: 13px; color: #e3cf9e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #raiser .vez:empty { display: none; }
   #raiser b { color: #fff; }
-  #raiser.allin { background: #5a0d14; border-color: var(--red); color: #fff; }
-  #raiser.pop { animation: slam .45s cubic-bezier(.2,1.6,.4,1) both; }
+  #raiser.allin { background: #6d1019; color: #fff; } #raiser.allin .vez { color: #f3c4c6; }
+  #raiser.pop { animation: avisoEntra .4s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes avisoEntra { from { opacity: 0; transform: translateY(-14px) scale(.94); } to { opacity: 1; transform: none; } }
 
   /* minhas fichas no pé da tela (fica por cima das animações, pra ver as fichas chegando) */
   #fichas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; margin: 0 auto; max-width: 560px;
@@ -129,6 +136,12 @@
   #fxMao, #fxFrente { position: absolute; top: 0; bottom: 0; }
   #fxMao { left: 0; right: 0; } #fxFrente { right: 0; width: 36%; border: 2px dashed rgba(242,193,78,.4); border-radius: 52px; opacity: 0; transition: opacity .2s; }
   .temAposta #fxMao { right: 38%; } .temAposta #fxFrente { opacity: 1; }
+  /* a plaquinha de quem é o blind fica no feltro, do lado das minhas fichas */
+  #fxPlaca { position: absolute; left: 0; bottom: 5px; width: 56px; height: 40px; }
+  #fxPlaca[hidden] { display: none; }
+  #fxPlaca svg { display: block; width: 100%; height: 100%; }
+  #fxPlaca text { font: 800 17px var(--display); text-anchor: middle; }
+  .temPlaca #fxMao { left: 58px; }
   .ficha { width: 44px; height: 36px; }
   .ficha svg { display: block; position: relative; width: 100%; height: 100%; }
   .ficha text { font: 700 15px var(--display); fill: #fff; text-anchor: middle; }
@@ -154,10 +167,11 @@
     background: #1b5e45; position: relative; }
   .av .dot { position: absolute; right: -1px; bottom: -1px; border: 2px solid var(--felt); width: 11px; height: 11px; }
   .nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nm.tags { display: flex; align-items: center; } .nm.tags > span { flex: none; } .nm.tags > .quemE { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* nome comprido encurta; as etiquetas não */
   .st { font-size: 12px; color: var(--mut); }
   .pos { display: inline-grid; place-items: center; min-width: 22px; height: 18px; padding: 0 5px; border-radius: 999px;
     font-size: 10px; font-weight: 800; background: #e9efe9; color: #10261b; margin-left: 4px; vertical-align: 2px; }
-  .pos.sb, .pos.bb { background: #1b5e45; color: var(--txt); }
+  .pos.sb { background: var(--blue); color: #06223d; } .pos.bb { background: var(--gold); color: var(--gold-ink); }
   .stack { font-weight: 800; font-size: 17px; text-align: right; }
   .bet { background: var(--gold); color: var(--gold-ink); border-radius: 999px; padding: 2px 9px; font-size: 13px; font-weight: 800; }
   .zero { color: var(--red); }
@@ -219,16 +233,15 @@
     to { box-shadow: 0 0 22px rgba(255,70,0,.9), 0 -9px 30px rgba(255,170,0,.6); } }
 
   /* onde a mão está + contagem pra virar */
-  #roundBar { margin-top: 10px; }
   .steps { display: flex; justify-content: center; gap: 6px; padding: 4px 0; }
-  .steps .mc { width: 38px; height: 54px; border-radius: 6px; flex: none; display: grid; place-items: center;
+  .steps .mc { width: 42px; height: 60px; border-radius: 6px; flex: none; display: grid; place-items: center;
     background: repeating-linear-gradient(45deg, #b3262c 0 5px, #8e1c21 5px 10px); border: 2px solid #f7f7f2; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
   .steps .mc.up { background: #f7f7f2; color: #16181d; font-size: 13px; line-height: 1.1; text-align: center; }
   .steps .mc.up b { color: #c8232c; font-weight: 400; }
   .steps .mc.new { animation: flipIn .35s ease-out both; }
   .steps.sd .mc { box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(242,193,78,.6); }
   .steps .gap { width: 6px; }
-  #autoBox { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(242,193,78,.1); border: 1px solid rgba(242,193,78,.45);
+  #autoBox { margin-top: 8px; text-align: left; padding: 10px 12px; border-radius: 12px; background: rgba(242,193,78,.1); border: 1px solid rgba(242,193,78,.45);
     display: flex; align-items: center; gap: 10px; }
   #autoBox[hidden], #roundBar[hidden] { display: none; }
   #autoBox .msg { flex: 1; font-weight: 700; }
@@ -389,16 +402,12 @@ const FIREBASE_CONFIG = {
   </div>
 
   <section id="potBox">
-    <div id="pote" class="monte"><div id="poteZona"></div></div>
-    <div id="potLinha"><span id="potLbl">Pote</span> <b id="potVal" class="num">0</b></div>
+    <div id="roundBar" hidden><div class="steps" id="steps"></div></div>
+    <div id="potLinha">
+      <div id="pote" class="monte"><div id="poteZona"></div></div>
+      <div class="potNum"><span id="potLbl">Pote</span><b id="potVal" class="num">0</b></div>
+    </div>
     <div id="potSub"></div>
-  </section>
-
-  <div id="raiser" role="status" hidden></div>
-
-  <!-- onde a mão está -->
-  <section id="roundBar" hidden>
-    <div class="steps" id="steps"></div>
     <div id="autoBox" hidden>
       <div id="autoNum"></div>
       <div class="msg" id="autoMsg"></div>
@@ -406,6 +415,8 @@ const FIREBASE_CONFIG = {
       <button class="gold" id="autoGo" hidden></button>
     </div>
   </section>
+
+  <div id="raiser" role="status" hidden></div>
 
   <!-- painel do jogador -->
   <section class="card" id="me" hidden>
@@ -471,7 +482,7 @@ const FIREBASE_CONFIG = {
   <!-- minhas fichas, sempre no pé da tela -->
   <aside id="fichas" aria-label="Suas fichas" hidden>
     <div class="fxTop"><span id="fxMaoLbl"></span><span id="fxFrenteLbl"></span></div>
-    <div id="fxMonte" class="monte"><div id="fxMao"></div><div id="fxFrente"></div></div>
+    <div id="fxMonte" class="monte"><div id="fxPlaca" role="img" hidden></div><div id="fxMao"></div><div id="fxFrente"></div></div>
   </aside>
 </main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fichaSvg" viewBox="0 0 44 36">
@@ -1306,7 +1317,7 @@ function novaFicha(v, giro = 0) {   // ficha vista na diagonal: a face em cima e
   return el;
 }
 const ALTURA = 5, GROSSURA = 7;   // fichas por pilha · quanto cada uma levanta a de cima
-function novoMonte(caixa) {   // serve pro pé da tela e pro pote; fichas: { el, v, z: onde está, giro }
+function novoMonte(caixa, ...zonasEl) {   // serve pro pé da tela e pro pote; fichas: { el, v, z: onde está, giro }
   const m = { fichas: [] };
   m.limpa = () => { m.fichas.forEach(f => f.el.remove()); m.fichas = []; };
   m.desenha = (zonas, espera) => {   // zonas = [[onde, valor], …]
@@ -1347,10 +1358,12 @@ function novoMonte(caixa) {   // serve pro pé da tela e pro pote; fichas: { el,
         }); });
     }
   };
-  addEventListener("resize", m.arruma);
+  // mudou o espaço (girou o celular, a barra abriu lugar pra aposta…): arruma de novo
+  const olho = new ResizeObserver(() => m.arruma()); zonasEl.forEach(z => olho.observe($(z)));
   return m;
 }
-const montePe = novoMonte("fxMonte"), montePote = novoMonte("pote");
+const montePe = novoMonte("fxMonte", "fxMao", "fxFrente"), montePote = novoMonte("pote", "poteZona");
+const alvoPote = () => $("pote").offsetWidth ? $("pote") : $("potBox");   // pote vazio some; as fichas saem do meio da mesa
 function voa(de, para, n) {   // fichas voando de um canto pro outro da tela
   if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const meio = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - 22, Math.min(innerHeight, Math.max(-36, r.top + r.height / 2 - 18))]; };
@@ -1375,15 +1388,25 @@ function renderPote(pot) {   // o pote em fichas; as dos outros saem da linha de
   S.seats.forEach((p, i) => {
     const o = antes.gente[p.id], linha = $("seats").querySelectorAll(".seat[data-p]")[i];
     if (p.id === myId || !o || !linha) return;
-    if (fim && livre(p) > o.livre) voa($("pote"), linha, livre(p) - o.livre);
-    else if (!fim && pot > antes.pot && naFrente(p) > o.frente) voa(linha, $("pote"), naFrente(p) - o.frente);
+    if (fim && livre(p) > o.livre) voa(alvoPote(), linha, livre(p) - o.livre);
+    else if (!fim && pot > antes.pot && naFrente(p) > o.frente) voa(linha, alvoPote(), naFrente(p) - o.frente);
   });
 }
+const placa = b => {   // disco fino, na mesma perspectiva das fichas
+  const [face, lado, tinta] = b === "BIG" ? ["#f2c14e", "#a97c1c", "#2b1d00"] : ["#5aa9f5", "#2a6cab", "#06223d"];
+  return `<svg viewBox="0 0 56 40" aria-hidden="true"><ellipse cx="30" cy="24" rx="26" ry="15" fill="rgba(0,0,0,.3)"/><ellipse cx="28" cy="21" rx="26" ry="16" fill="${lado}"/>
+    <ellipse cx="28" cy="17" rx="26" ry="16" fill="${face}"/><ellipse cx="28" cy="17" rx="22.5" ry="13.2" fill="none" stroke="${tinta}" stroke-opacity=".45"/>
+    <text transform="translate(28 ${b === "BIG" ? 21.5 : 20.5}) scale(1 .75)" fill="${tinta}" style="font-size:${b === "BIG" ? 18 : 12}px">${b}</text></svg>`;
+};
 let fxTela = null;   // o que o rodapé está mostrando agora
 function renderFichas(me, montando) {   // montando = aposta que estou escolhendo e ainda não confirmei
   $("fichas").hidden = !me; document.body.classList.toggle("temFichas", !!me);
   if (!me) { fxTela = null; return; }
   const mao = livre(me), frente = naFrente(me), previa = montando !== null, vaiFicar = previa ? montando : frente;
+  const blind = S.phase === "idle" || isBJ(S) ? null : me.id === S.bbId ? "BIG" : me.id === S.sbId ? "SMALL" : null;
+  if ($("fxPlaca").dataset.b !== String(blind)) { $("fxPlaca").dataset.b = blind; $("fxPlaca").innerHTML = blind ? placa(blind) : ""; }
+  $("fxPlaca").hidden = !blind; $("fxPlaca").setAttribute("aria-label", blind === "BIG" ? "Você é o big blind" : "Você é o small blind");
+  $("fxMonte").classList.toggle("temPlaca", !!blind);
   const antes = fxTela, key = [mao, frente, vaiFicar, S.cfg.start, S.cfg.bb].join();
   fxTela = { mao, frente, previa, vaiFicar, fase: S.phase, key };
   $("fxMaoLbl").innerHTML = `${previa ? "Sobram" : "Suas fichas"} <b class="num">${fmt(mao + frente - vaiFicar)}</b>`;
@@ -1396,7 +1419,7 @@ function renderFichas(me, montando) {   // montando = aposta que estou escolhend
   $("fxMonte").classList.toggle("temAposta", vaiFicar > 0);
   if (!antes || antes.key !== key) montePe.desenha([["fxMao", mao + frente - vaiFicar], ["fxFrente", vaiFicar]], doPote ? 480 : 0);
   if (parado) return;
-  const M = $("fxMao"), F = $("fxFrente"), P = $("pote");
+  const M = $("fxMao"), F = $("fxFrente"), P = alvoPote();
   if (doPote) voa(P, M, dMao);                              // ganhou, ou o dealer deu fichas
   else if (dFrente > 0 || dFrente < 0 && dMao > 0) return;  // apostou ou a aposta voltou: as próprias fichas deslizam no monte
   else if (dFrente < 0) voa(F, P, -dFrente);                // rodada fechou: vai pro pote
@@ -1434,7 +1457,7 @@ function render() {
       ? `<span class="mc up ${i >= was ? "new" : ""}"><span>♠<b>♥</b><br><b>♦</b>♣</span></span>` : `<span class="mc"></span>`)).join("");
   }
   renderAuto();
-  renderRaiser();
+  renderRaiser(turnP);
   if (S.phase !== "showdown") picks = {};
 
   // jogador
@@ -1506,16 +1529,16 @@ function render() {
     <div class="stack num ${S.bank > 0 ? "up" : S.bank < 0 ? "down" : ""}">${signed(S.bank)}</div></div>` : "";
   $("seats").innerHTML = bankRow + (S.seats.length ? S.seats.map(p => {
     const tags = (S.phase !== "idle" && p.id === S.btnId ? `<span class="pos">D</span>` : "")
-      + (S.phase !== "idle" && p.id === S.sbId && p.id !== S.btnId ? `<span class="pos sb">SB</span>` : "")
+      + (S.phase !== "idle" && p.id === S.sbId ? `<span class="pos sb">SB</span>` : "")
       + (S.phase !== "idle" && p.id === S.bbId ? `<span class="pos bb">BB</span>` : "")
-      + (p.id === S.hostId ? ` 🎩` : "");
+      + (p.id === S.hostId ? `<span>&nbsp;🎩</span>` : "");
     const status = bj && !p.gone && p.inHand ? (bjOpen(p) && p.hands.length === 1 ? "Esperando a vez" : p.hands.map(handTxt).join(" · "))
       : bj && S.phase === "idle" && p.bet ? "Apostou" : p.gone ? "Saiu" : p.folded ? "Largou" : p.allIn ? "ALL-IN" : p.last
       || (S.phase !== "idle" && !p.inHand ? "Próxima mão" : p.stack === 0 ? "Sem fichas" : "");
     const cls = [p.id === S.toAct && "turn", (p.folded || p.gone) && "folded", (S.phase !== "idle" && !p.inHand) && "away"].filter(Boolean).join(" ");
     return `<div class="seat ${cls}" data-p>
       <div class="av">${esc(p.name[0].toUpperCase())}<span class="dot ${online[p.id] ? "on" : ""}"></span></div>
-      <div class="grow"><div class="nm">${esc(p.name)}${p.id === myId ? " (você)" : ""}${tags}</div>
+      <div class="grow"><div class="nm tags"><span class="quemE">${esc(p.name)}${p.id === myId ? " (você)" : ""}</span>${tags}</div>
         <div class="st">${p.id === S.toAct ? "⏳ pensando…" : esc(status)}</div></div>
       ${p.bet ? `<span class="bet num">${fmt(p.bet)}</span>` : ""}
       <div class="stack num ${livre(p) === 0 ? "zero" : ""}">${fmt(livre(p))}</div>
@@ -1528,11 +1551,12 @@ function render() {
 
 // "Alicia aumentou pra 40": fica na tela até a rodada virar, pra quem olhar depois saber quem foi
 let raiserKey = null;
-function renderRaiser() {
+function renderRaiser(turnP) {
   const r = S.raiser, p = r && seatOf(r.id), el = $("raiser");
   el.hidden = !p;
+  $("potSub").hidden = !isBJ(S) && (!!p && !!turnP || S.toAct === myId || !!autoState());   // o aviso, os meus botões ou a contagem já dizem o que está acontecendo
   if (!p) { raiserKey = null; return; }
-  el.innerHTML = `${r.kind === "allin" ? "🔥" : "⬆️"} ${r.id === myId ? "Você" : esc(p.name)} ${{ allin: "foi all-in:", bet: "apostou", raise: "aumentou pra" }[r.kind]} <b class="num">${fmt(r.to)}</b>`;
+  el.innerHTML = `<span class="quem">${r.kind === "allin" ? "🔥" : "⬆️"} ${r.id === myId ? "Você" : esc(p.name)} ${{ allin: "foi all-in:", bet: "apostou", raise: "aumentou pra" }[r.kind]} <b class="num">${fmt(r.to)}</b></span><span class="vez">${!turnP || S.toAct === myId ? "" : "vez de " + esc(turnP.name)}</span>`;
   const key = [S.hand, S.phase, r.id, r.to].join(":");
   if (key === raiserKey) return;
   raiserKey = key;
