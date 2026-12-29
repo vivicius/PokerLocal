@@ -122,15 +122,17 @@
   #fxMao, #fxFrente { position: absolute; top: 0; bottom: 0; }
   #fxMao { left: 0; right: 0; } #fxFrente { right: 0; width: 36%; border: 2px dashed rgba(242,193,78,.4); border-radius: 52px; opacity: 0; transition: opacity .2s; }
   .temAposta #fxMao { right: 38%; } .temAposta #fxFrente { opacity: 1; }
-  .ficha { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,.5); }
-  .ficha svg { display: block; width: 100%; height: 100%; }
-  .ficha text { font: 700 13px var(--display); fill: #fff; text-anchor: middle; }
-  #fxMonte .ficha { position: absolute; left: 0; top: 0; transition: transform .45s cubic-bezier(.3,.9,.4,1), box-shadow .2s; }
-  #fxMonte .ficha.nova { animation: fichaCai .3s ease-out both; }
-  @keyframes fichaCai { from { scale: 1.7; opacity: 0; } to { scale: 1; opacity: 1; } }
-  #fxMonte.previa .ficha[data-z="fxFrente"] { box-shadow: 0 0 0 2px var(--gold), 0 5px 12px rgba(0,0,0,.55); }
+  .ficha { width: 44px; height: 36px; }
+  .ficha svg { display: block; position: relative; width: 100%; height: 100%; }
+  .ficha text { font: 700 15px var(--display); fill: #fff; text-anchor: middle; }
+  .ficha.base::before { content: ""; position: absolute; left: 1px; top: 11px; width: 48px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.32); }   /* sombra no feltro */
+  #fxMonte .ficha { position: absolute; left: 0; top: 0; transition: transform .45s cubic-bezier(.3,.9,.4,1); }
+  /* anima o desenho de dentro: mexer na ficha inteira brigaria com a posição dela */
+  #fxMonte .ficha.nova svg { animation: fichaCai .3s ease-in both; animation-delay: var(--espera); }
+  @keyframes fichaCai { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #fxMonte.previa #fxFrente { border-color: var(--gold); background: rgba(242,193,78,.12); }
   .voa { position: fixed; left: 0; top: 0; z-index: 22; pointer-events: none; }
-  @media (prefers-reduced-motion: reduce) { #fxMonte .ficha.nova, #raiser.pop { animation: none; } #fxMonte .ficha { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #fxMonte .ficha.nova svg, #raiser.pop { animation: none; } #fxMonte .ficha { transition: none; } }
   .temFichas #room { padding-bottom: calc(166px + env(safe-area-inset-bottom, 0px)); }
   .temFichas #toast { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
 
@@ -469,11 +471,14 @@ const FIREBASE_CONFIG = {
     <div id="fxMonte"><div id="fxMao"></div><div id="fxFrente"></div></div>
   </aside>
 </main>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fichaSvg" viewBox="0 0 44 44">
-  <circle cx="22" cy="22" r="21.5" fill="var(--c)" stroke="#000" stroke-opacity=".35"/>
-  <circle cx="22" cy="22" r="18.6" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="9.74 9.74"/>
-  <circle cx="22" cy="22" r="13.8" fill="var(--c)" stroke="#fff" stroke-width="1"/>
-  <circle cx="22" cy="22" r="13.8" fill="#fff" opacity=".1"/>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fichaSvg" viewBox="0 0 44 36">
+  <path d="M.5 14.5v7a21.5 13.3 0 0 0 43 0v-7z" fill="var(--c)"/><path d="M.5 14.5v7a21.5 13.3 0 0 0 43 0v-7z" fill="#000" opacity=".32"/>
+  <path d="M16.4 27.3q5.6 1 11.2 0v7q-5.6 1-11.2 0zM42.8 17.9q-1.6 3.5-5.6 6v7q4-2.5 5.6-6zM1.2 17.9q1.6 3.5 5.6 6v7q-4-2.5-5.6-6z" fill="#dcdcd6"/>
+  <g transform="translate(22 14.5) scale(1 .62)">
+    <circle r="21.3" fill="var(--c)" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/>
+    <circle r="18.2" fill="none" stroke="#fff" stroke-width="5.6" stroke-dasharray="9.53 9.53" transform="rotate(15)"/>
+    <circle r="13.8" fill="var(--c)" stroke="#fff"/><circle r="13.8" fill="#fff" opacity=".1"/>
+  </g>
 </symbol></svg>
 
 <dialog id="askDlg">
@@ -1292,13 +1297,13 @@ function fichasDe(n) {   // da maior pra menor
   return VALORES.flatMap(v => Array(Math.min(q[v], 60)).fill(v));
 }
 const COR = Object.fromEntries(FICHAS);
-function novaFicha(v) {   // ficha vista de cima
-  const el = document.createElement("div"), txt = v >= 1000 ? v / 1000 + "k" : v, tam = [0, 16, 15, 12, 10][String(txt).length];
+function novaFicha(v, giro = 0) {   // ficha vista na diagonal: a face em cima e a lateral aparecendo
+  const el = document.createElement("div"), txt = v >= 1000 ? v / 1000 + "k" : v, tam = [0, 19, 18, 14, 11][String(txt).length];
   el.className = "ficha"; el.style.setProperty("--c", COR[v]);
-  el.innerHTML = `<svg viewBox="0 0 44 44" aria-hidden="true"><use href="#fichaSvg"/><text x="22" y="${22 + tam * .35}" style="font-size:${tam}px">${txt}</text></svg>`;
+  el.innerHTML = `<svg viewBox="0 0 44 36" aria-hidden="true"><use href="#fichaSvg"/><text y="${tam * .35}" transform="translate(22 14.5) scale(1 .62) rotate(${giro.toFixed(0)})" style="font-size:${tam}px">${txt}</text></svg>`;
   return el;
 }
-let monte = [];   // fichas que estão no pé da tela: { el, v, z: onde está, lugar, giro }
+let monte = [];   // fichas que estão no pé da tela: { el, v, z: onde está, giro }
 function limpaMonte() { monte.forEach(f => f.el.remove()); monte = []; }
 function desenhaMonte(mao, frente, espera) {
   const falta = [], livres = [...monte], fica = [];
@@ -1312,41 +1317,44 @@ function desenhaMonte(mao, frente, espera) {
     const i = livres.findIndex(f => f.v === v);
     let f = i >= 0 ? livres.splice(i, 1)[0] : null;
     if (!f) {
-      f = { v, el: novaFicha(v), giro: Math.random() * 60 - 30 };
-      f.el.classList.add("nova"); f.el.style.animationDelay = espera + novas++ * 35 + "ms";
-      f.el.style.zIndex = FICHAS.findIndex(x => x[0] === v) + 1; f.el.dataset.v = v;
+      const giro = Math.random() * 30 - 15;
+      f = { v, el: novaFicha(v, giro), giro };
+      f.el.classList.add("nova"); f.el.style.setProperty("--espera", espera + novas++ * 35 + "ms");
+      f.el.dataset.v = v;
       $("fxMonte").appendChild(f.el);
     }
-    f.z = f.el.dataset.z = z; f.lugar = -1; fica.push(f);
+    f.z = f.el.dataset.z = z; fica.push(f);
   });
   livres.forEach(f => f.el.remove());
   monte = fica;
   $("fxMonte").classList.toggle("temAposta", frente > 0);
   arrumaMonte();
 }
-function arrumaMonte() {   // espalha em espiral a partir do meio; cada ficha guarda o seu lugar pra não embaralhar tudo a cada aposta
+const ALTURA = 5, GROSSURA = 7;   // fichas por pilha · quanto cada uma levanta a de cima
+function arrumaMonte() {   // pilhas por valor em duas fileiras, a da frente encaixada nos vãos da de trás
   for (const z of ["fxMao", "fxFrente"]) {
-    const fs = monte.filter(f => f.z === z), n = fs.length, usados = new Set(), a = $(z);
-    fs.forEach(f => { if (f.lugar >= n || usados.has(f.lugar)) f.lugar = -1; if (f.lugar >= 0) usados.add(f.lugar); });
-    let k = 0;
-    fs.forEach(f => { if (f.lugar < 0) { while (usados.has(k)) k++; f.lugar = k; usados.add(k); } });
-    const raio = Math.sqrt(Math.max(1, n - 1)), rx = Math.max(0, Math.min((a.offsetWidth - 46) / 2, 21 * raio)), ry = Math.min((a.offsetHeight - 46) / 2, 13 * raio);
-    fs.forEach(f => {
-      const d = Math.sqrt(f.lugar) / raio, ang = f.lugar * 2.4;
-      const x = a.offsetLeft + a.offsetWidth / 2 - 22 + Math.cos(ang) * d * rx, y = a.offsetTop + a.offsetHeight / 2 - 22 + Math.sin(ang) * d * ry;
-      f.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${f.giro.toFixed(0)}deg)`;
-    });
+    const a = $(z), pilhas = [];
+    VALORES.forEach(v => { const fs = monte.filter(f => f.z === z && f.v === v); for (let i = 0; i < fs.length; i += ALTURA) pilhas.push(fs.slice(i, i + ALTURA)); });
+    const n = pilhas.length, passo = n > 1 ? Math.min(27, (a.offsetWidth - 52) / (n - 1)) : 0;
+    const x0 = a.offsetLeft + a.offsetWidth / 2 - 22 - passo * (n - 1) / 2, chao = a.offsetTop + a.offsetHeight - 42;
+    pilhas.forEach((fs, i) => { const frente = i % 2;
+      fs.forEach((f, k) => {   // o giro também desalinha um tiquinho, senão parece um tubo
+        const x = x0 + i * passo + (k ? f.giro / 9 : 0), y = chao - (n === 1 ? 14 : frente ? 0 : 25) - k * GROSSURA;
+        f.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        f.el.style.zIndex = 1 + frente * 200 + i * 10 + k;
+        f.el.classList.toggle("base", !k);
+      }); });
   }
 }
 addEventListener("resize", () => { if (monte.length) arrumaMonte(); });
 function voa(de, para, n) {   // fichas voando de um canto pro outro da tela
   if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const meio = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - 22, Math.max(-44, r.top + r.height / 2 - 22)]; };
+  const meio = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - 22, Math.max(-36, r.top + r.height / 2 - 18)]; };
   const [x0, y0] = meio(de), [x1, y1] = meio(para);
   fichasDe(n).slice(0, 10).forEach((v, i) => {
     const el = novaFicha(v); el.classList.add("voa");
     document.body.appendChild(el);
-    const dx = (i % 3 - 1) * 14, em = (x, y, s) => `translate(${x}px, ${y}px) scale(${s}) rotate(${Math.round(s * 300)}deg)`;
+    const dx = (i % 3 - 1) * 14, em = (x, y, s) => `translate(${x}px, ${y}px) scale(${s})`;
     el.animate([{ transform: em(x0 + dx, y0, 1), opacity: 1 }, { transform: em((x0 + x1) / 2 + dx, Math.min(y0, y1) + Math.abs(y1 - y0) * .35 - 24, 1.25), opacity: 1, offset: .5 },
       { transform: em(x1 + dx, y1, .9), opacity: 1, offset: .92 }, { transform: em(x1 + dx, y1, .8), opacity: 0 }],
       { duration: 620, delay: i * 50, easing: "ease-in-out", fill: "both" }).onfinish = () => el.remove();
