@@ -145,6 +145,10 @@
   #fxPlaca svg { display: block; width: 100%; height: 100%; }
   #fxPlaca text { font: 800 17px var(--display); text-anchor: middle; }
   .monte .ficha, #fxPlaca { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #fxMonte .ficha, #fxPlaca { touch-action: none; }   /* a barra é fixa: segurar e tremer o dedo não pode virar rolagem */
+  /* segurando: a ficha afunda aos poucos, pegando impulso */
+  .monte svg { transition: scale .12s, translate .12s; }
+  .monte .aperta svg { scale: 1.06 .74; translate: 0 5px; transition: scale 1.4s cubic-bezier(.1,.7,.3,1), translate 1.4s cubic-bezier(.1,.7,.3,1); }
   .temPlaca #fxMao { left: 58px; }
   .ficha { width: 44px; height: 36px; }
   .ficha svg { display: block; position: relative; width: 100%; height: 100%; }
@@ -1381,21 +1385,39 @@ function novoMonte(caixa, ...zonasEl) {   // serve pro pé da tela e pro pote; f
 const montePe = novoMonte("fxMonte", "fxMao", "fxFrente"), montePote = novoMonte("pote", "poteZona");
 const alvoPote = () => $("pote").offsetWidth ? $("pote") : $("potBox");   // pote vazio some; as fichas saem do meio da mesa
 // tocou numa ficha (ou na plaquinha): ela dá uma cambalhota no ar; as de cima dela na pilha vão junto, em cascata
-function flip(el, espera = 0) {
+// quanto mais tempo segurando, mais alto ela vai (pode sair da tela) e mais voltas dá
+const alturaFlip = ms => 40 + Math.min(Math.max(0, ms - 180) * .55, innerHeight * 2.5);
+const tempoFlip = h => 620 * (h / 40) ** .4;
+const semMexer = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function flip(el, espera = 0, h = 40) {
   const s = el.querySelector("svg");
-  if (!s || s.dataset.flip || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!s || s.dataset.flip || semMexer()) return;
   s.dataset.flip = 1;
-  const q = (y, g) => ({ transform: `translateY(${y}px) rotateX(${g}deg)` });
-  const a = s.animate([{ ...q(0, 0), easing: "cubic-bezier(.2,.7,.4,1)" }, { ...q(-40, 200), offset: .45, easing: "cubic-bezier(.6,0,.9,.5)" }, { ...q(0, 360), offset: .82 }, { ...q(-4, 360), offset: .91 }, q(0, 360)],
-    { duration: 620, delay: espera });
+  const duration = tempoFlip(h), voltas = 360 * Math.max(1, Math.round(duration * .82 / 500)), y = n => `0 ${n}px`;
+  s.animate([{ transform: "rotateX(0deg)" }, { transform: `rotateX(${voltas}deg)`, offset: .82 }, { transform: `rotateX(${voltas}deg)` }], { duration, delay: espera });
+  const a = s.animate([{ translate: y(0), easing: "cubic-bezier(.2,.7,.4,1)" }, { translate: y(-h), offset: .42, easing: "cubic-bezier(.6,0,.8,.3)" }, { translate: y(0), offset: .82, easing: "ease-out" },
+    { translate: y(-Math.min(20, 3 + h * .025)), offset: .91, easing: "ease-in" }, { translate: y(0) }], { duration, delay: espera });
   a.onfinish = a.oncancel = () => delete s.dataset.flip;
 }
-[[montePe, "fxMonte"], [montePote, "pote"]].forEach(([m, caixa]) => $(caixa).addEventListener("click", e => {
-  const el = e.target.closest(".ficha, #fxPlaca"); if (!el) return;
-  if (navigator.vibrate) navigator.vibrate(10);
-  const f = m.fichas.find(x => x.el === el); if (!f) return flip(el);
-  if (f.z === "fxFrente" && tiraFicha(f.v)) return;
-  f.pilha.slice(f.pilha.indexOf(f)).reverse().forEach((x, i) => flip(x.el, i * 55));   // a do topo sai primeiro
+const dedos = new Map();   // cada dedo na tela: que fichas segura e desde quando
+[[montePe, "fxMonte"], [montePote, "pote"]].forEach(([m, caixa]) => {
+  $(caixa).addEventListener("pointerdown", e => {
+    const el = e.target.closest(".ficha, #fxPlaca"); if (!el || e.button) return;
+    const f = m.fichas.find(x => x.el === el), els = f ? f.pilha.slice(f.pilha.indexOf(f)).reverse().map(x => x.el) : [el];   // a do topo sai primeiro
+    if (!semMexer()) els.forEach(x => x.classList.add("aperta"));
+    dedos.set(e.pointerId, { f, els, t: performance.now() });
+  });
+  $(caixa).addEventListener("contextmenu", e => { if (e.target.closest(".ficha, #fxPlaca")) e.preventDefault(); });   // segurar não abre o menu do navegador
+});
+["pointerup", "pointercancel"].forEach(tipo => document.addEventListener(tipo, e => {
+  const d = dedos.get(e.pointerId); if (!d) return;
+  dedos.delete(e.pointerId);
+  d.els.forEach(x => x.classList.remove("aperta"));
+  if (tipo === "pointercancel") return;   // era pra rolar a página
+  const ms = performance.now() - d.t, h = alturaFlip(ms);
+  if (d.f && d.f.z === "fxFrente" && ms < 350 && tiraFicha(d.f.v)) return;   // toque rápido montando a aposta tira a ficha; segurar é sempre flip
+  if (navigator.vibrate) navigator.vibrate(h > 150 && !semMexer() ? [10, Math.round(tempoFlip(h) * .82), 25] : 10);   // a que foi alto treme de novo quando cai
+  d.els.forEach((x, i) => flip(x, i * 55, h));
 }));
 function voa(de, para, n) {   // fichas voando de um canto pro outro da tela
   if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1564,13 +1586,13 @@ function render() {
     const tags = (S.phase !== "idle" && p.id === S.btnId ? `<span class="pos">D</span>` : "")
       + (S.phase !== "idle" && p.id === S.sbId ? `<span class="pos sb">SB</span>` : "")
       + (S.phase !== "idle" && p.id === S.bbId ? `<span class="pos bb">BB</span>` : "")
-      + (p.id === S.hostId ? `<span>&nbsp;🎩</span>` : "");
+      + (bj && p.id === S.hostId ? `<span>&nbsp;🎩</span>` : "");
     const status = bj && !p.gone && p.inHand ? (bjOpen(p) && p.hands.length === 1 ? "Esperando a vez" : p.hands.map(handTxt).join(" · "))
       : bj && S.phase === "idle" && p.bet ? "Apostou" : p.gone ? "Saiu" : p.folded ? "Largou" : p.allIn ? "ALL-IN" : p.last
       || (S.phase !== "idle" && !p.inHand ? "Próxima mão" : p.stack === 0 ? "Sem fichas" : "");
     const cls = [p.id === S.toAct && "turn", (p.folded || p.gone) && "folded", (S.phase !== "idle" && !p.inHand) && "away"].filter(Boolean).join(" ");
     return `<div class="seat ${cls}" data-p>
-      <div class="av">${esc(p.name[0].toUpperCase())}<span class="dot ${online[p.id] ? "on" : ""}"></span></div>
+      <div class="av ${!bj && p.id === S.hostId ? "bank" : ""}">${!bj && p.id === S.hostId ? "🎩" : esc(p.name[0].toUpperCase())}<span class="dot ${online[p.id] ? "on" : ""}"></span></div>
       <div class="grow"><div class="nm tags"><span class="quemE">${esc(p.name)}${p.id === myId ? " (você)" : ""}</span>${tags}</div>
         <div class="st">${p.id === S.toAct ? "⏳ pensando…" : esc(status)}</div></div>
       ${p.bet ? `<span class="bet num">${fmt(p.bet)}</span>` : ""}
