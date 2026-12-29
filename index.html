@@ -33,7 +33,7 @@
   button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   input { font: inherit; color: var(--txt); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 12px; width: 100%; }
   label.ck { display: flex; gap: 10px; align-items: center; }
-  label.ck input { width: 22px; height: 22px; }
+  label.ck input { width: 22px; height: 22px; accent-color: var(--gold); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 12px; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--mut); margin: 0 0 10px; font-weight: 700; }
   .row { display: flex; gap: 8px; align-items: center; }
@@ -75,8 +75,8 @@
   .bjAmt { display: table; margin: 2px auto 10px; padding: 0 10px; background: none; border-radius: 0; border-bottom: 2px dashed rgba(242,193,78,.35);
     font-family: var(--display); font-size: 40px; line-height: 1.2; color: var(--gold); }
   .chips { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
-  .chips button { width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 5px dashed rgba(255,255,255,.85); font-family: var(--display); font-size: 17px; color: #fff;
-    background: var(--c); box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  .chips button { padding: 0; border-radius: 50%; background: none; }
+  .chips .ficha { width: 62px; height: 51px; }
   .tot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tot button { padding: 15px 4px; font-family: var(--display); font-size: 21px; background: #1b5e45; }
   .tot button small { font-size: 13px; font-weight: 700; }
@@ -100,8 +100,15 @@
   .street { display: inline-block; font-family: var(--display); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
   .street.live { color: var(--gold); border-color: var(--gold); }
-  #potVal { font-family: var(--display); font-size: 58px; font-weight: 700; color: var(--gold); line-height: 1.05; margin-top: 6px; }
-  #potSub { color: var(--mut); font-size: 13px; }
+  #potBox { position: relative; }
+  #pote { position: relative; isolation: isolate; height: 98px; max-width: 320px; margin: 0 auto; border: 2px dashed rgba(242,193,78,.4); border-radius: 49px; background: rgba(0,0,0,.12); }
+  #poteZona { position: absolute; inset: 0; }
+  #potLinha { display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-top: 4px; font-size: 15px; color: var(--mut); }
+  #potVal { font-family: var(--display); font-size: 38px; font-weight: 700; color: var(--gold); line-height: 1.1; }
+  #potSub { color: var(--mut); font-size: 14px; }
+  .vazio #potLinha { display: none; }
+  .vazio #potSub { position: absolute; left: 0; right: 0; top: 10px; height: 98px; display: grid; place-content: center; font-size: 15px; }   /* sem fichas no pote, o recado fica dentro dele */
+  .sair { display: flex; gap: 8px; margin-top: 12px; } .sair button { flex: 1; font-size: 14px; color: var(--mut); }
 
   /* quem aumentou: acompanha a rolagem */
   #raiser { position: sticky; top: 8px; z-index: 4; margin-top: 8px; padding: 9px 14px; border-radius: 14px; text-align: center; overflow-wrap: anywhere;
@@ -126,13 +133,13 @@
   .ficha svg { display: block; position: relative; width: 100%; height: 100%; }
   .ficha text { font: 700 15px var(--display); fill: #fff; text-anchor: middle; }
   .ficha.base::before { content: ""; position: absolute; left: 1px; top: 11px; width: 48px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.32); }   /* sombra no feltro */
-  #fxMonte .ficha { position: absolute; left: 0; top: 0; transition: transform .45s cubic-bezier(.3,.9,.4,1); }
+  .monte .ficha { position: absolute; left: 0; top: 0; transition: transform .45s cubic-bezier(.3,.9,.4,1); }
   /* anima o desenho de dentro: mexer na ficha inteira brigaria com a posição dela */
-  #fxMonte .ficha.nova svg { animation: fichaCai .3s ease-in both; animation-delay: var(--espera); }
+  .monte .ficha.nova svg { animation: fichaCai .3s ease-in both; animation-delay: var(--espera); }
   @keyframes fichaCai { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
   #fxMonte.previa #fxFrente { border-color: var(--gold); background: rgba(242,193,78,.12); }
   .voa { position: fixed; left: 0; top: 0; z-index: 22; pointer-events: none; }
-  @media (prefers-reduced-motion: reduce) { #fxMonte .ficha.nova svg, #raiser.pop { animation: none; } #fxMonte .ficha { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .monte .ficha.nova svg, #raiser.pop { animation: none; } .monte .ficha { transition: none; } }
   .temFichas #room { padding-bottom: calc(166px + env(safe-area-inset-bottom, 0px)); }
   .temFichas #toast { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
 
@@ -157,10 +164,8 @@
 
   /* painel do jogador */
   #me.myturn { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(242,193,78,.25); }
-  .meHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .meName { font-family: var(--display); font-size: 22px; font-weight: 700; }
-  .meStack { font-family: var(--display); font-size: 26px; font-weight: 700; }
-  .status { margin: 8px 0 10px; font-size: 15px; }
+  .status { margin: 0 0 10px; font-size: 15px; }
+  #me.recado { padding: 10px 14px; text-align: center; } #me.recado .status { margin: 0; }
   .status b { color: var(--gold); }
   .yourturn { font-family: var(--display); font-size: 20px; color: var(--gold); font-weight: 700; }
   #raiseBox { margin-top: 10px; padding: 12px; border-radius: 12px; background: rgba(0,0,0,.25); }
@@ -235,6 +240,7 @@
   /* dealer */
   #dealer { border-color: #3b7f62; }
   #dealer h2 { color: var(--gold); }
+  #dTools:not(:empty) { margin-bottom: 8px; }
   .pot { padding: 10px; border-radius: 12px; background: rgba(0,0,0,.2); margin-bottom: 8px; }
   .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
   .pick button { padding: 18px 10px; font-size: 19px; border-radius: 14px; background: #1b5e45; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -290,7 +296,7 @@
   #deal.win .t { font-size: 34px; }
   #deal.win .trophy { font-size: 74px; animation: slam .6s cubic-bezier(.2,1.6,.4,1) both; }
   #deal.new .t { font-size: 40px; }
-  .chip { position: fixed; top: -40px; width: 26px; height: 26px; border-radius: 50%; border: 4px dashed #fff;
+  .chip { position: fixed; top: -50px;
     animation: fall var(--t) linear var(--d) both; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
   @keyframes slam { from { opacity: 0; transform: scale(2.6); } to { opacity: 1; transform: none; } }
@@ -386,7 +392,8 @@ const FIREBASE_CONFIG = {
   </div>
 
   <section id="potBox">
-    <div id="potVal" class="num">0</div>
+    <div id="pote" class="monte"><div id="poteZona"></div></div>
+    <div id="potLinha"><span id="potLbl">Pote</span> <b id="potVal" class="num">0</b></div>
     <div id="potSub"></div>
   </section>
 
@@ -405,10 +412,6 @@ const FIREBASE_CONFIG = {
 
   <!-- painel do jogador -->
   <section class="card" id="me" hidden>
-    <div class="meHead">
-      <div class="meName" id="meName"></div>
-      <div><span class="meStack num" id="meStack"></span> <span class="mut">fichas</span></div>
-    </div>
     <div class="status" id="meStatus"></div>
     <div id="acts" hidden>
       <div class="grid2">
@@ -425,8 +428,6 @@ const FIREBASE_CONFIG = {
       <button class="ghost" id="bFold">Largar</button>
     </div>
     <div id="bjActs" hidden></div>
-    <div class="row" style="margin-top:10px">
-    </div>
   </section>
 
   <button class="gold" id="bSit" style="width:100%;margin-top:12px" hidden>Sentar e jogar</button>
@@ -435,6 +436,17 @@ const FIREBASE_CONFIG = {
   <section class="card" id="dealer" hidden>
     <h2 id="dTitle">🎩 Você é o dealer</h2>
     <div id="dMain"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="seatsTitle">Mesa</h2>
+    <div id="seats"></div>
+  </section>
+
+  <!-- o que o dealer só usa de vez em quando fica depois da ordem dos jogadores -->
+  <section class="card" id="dealerTools" hidden>
+    <h2>Ferramentas do dealer</h2>
+    <div id="dTools"></div>
     <div class="grid2" style="margin-top:8px">
       <button class="ghost" id="bEnd">Encerrar mão</button>
       <button class="ghost" id="bUndo">↶ Desfazer</button>
@@ -452,23 +464,17 @@ const FIREBASE_CONFIG = {
     </details>
   </section>
 
-  <section class="card">
-    <h2 id="seatsTitle">Mesa</h2>
-    <div id="seats"></div>
-  </section>
-
   <section class="card" id="logCard" hidden>
     <h2>Histórico</h2>
     <div id="log"></div>
   </section>
 
-  <button class="ghost" id="bLeave" style="width:100%;margin-top:12px">Sair da mesa</button>
-  <button class="ghost" id="bKill" style="width:100%;margin-top:8px">Encerrar mesa para todos</button>
+  <div class="sair"><button class="ghost" id="bLeave">Sair da mesa</button><button class="ghost" id="bKill">Encerrar pra todos</button></div>
 
   <!-- minhas fichas, sempre no pé da tela -->
   <aside id="fichas" aria-label="Suas fichas" hidden>
     <div class="fxTop"><span id="fxMaoLbl"></span><span id="fxFrenteLbl"></span></div>
-    <div id="fxMonte"><div id="fxMao"></div><div id="fxFrente"></div></div>
+    <div id="fxMonte" class="monte"><div id="fxMao"></div><div id="fxFrente"></div></div>
   </aside>
 </main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fichaSvg" viewBox="0 0 44 36">
@@ -1039,7 +1045,7 @@ async function act(a) {
 
 function enterRoom(code) {
   if (ref) ref.off();
-  room = code; loaded = false; S = null; raiseOpen = false; picks = {}; boardOn = false; fxTela = null; bjAmt = null; bjEdit = false;
+  room = code; loaded = false; S = null; raiseOpen = false; picks = {}; boardOn = false; fxTela = poteAntes = null; bjAmt = null; bjEdit = false;
   $("lobby").hidden = true; $("room").hidden = false; $("helpBtn").hidden = true;
   ref = db.ref(`mesas/${code}/jogo`); let loadedOnce = false;
   ref.on("value", snap => {
@@ -1057,7 +1063,7 @@ function enterRoom(code) {
 function leaveRoom() {
   if (ref) ref.off();
   if (room) { db.ref(`mesas/${room}/online`).off(); db.ref(`mesas/${room}/online/${myId}`).remove(); }
-  ref = null; room = null; S = null; fxTela = null; document.body.classList.remove("temFichas");
+  ref = null; room = null; S = null; fxTela = poteAntes = null; document.body.classList.remove("temFichas");
   $("room").hidden = true; $("lobby").hidden = false; $("helpBtn").hidden = false;
 }
 if (db) db.ref(".info/connected").on("value", s => $("conn").classList.toggle("on", !!s.val()));
@@ -1219,7 +1225,7 @@ function renderBJ(me, isHost, turnP) {
       if (bjAmt === null) bjAmt = me.bet || me.lastBet || min;
       bjAmt = Math.max(Math.min(min, me.stack), Math.min(me.stack, bjAmt));
       h = `<button class="bjAmt num" data-b="type" aria-label="Digitar o valor da aposta">${fmt(bjAmt)}</button>
-        <div class="chips">${CHIPS.map(([v, c]) => `<button data-b="add" data-v="${v}" style="--c:${c}" aria-label="Somar ${v}">${v}</button>`).join("")}</div>
+        <div class="chips">${CHIPS.map(([v]) => `<button data-b="add" data-v="${v}" aria-label="Somar ${v}">${novaFicha(v).outerHTML}</button>`).join("")}</div>
         <div class="grid2"><button class="ghost" data-b="min">Mínimo</button><button class="ghost" data-b="max">Tudo</button></div>
         <button class="gold bjWide" data-b="ok">Apostar ${fmt(bjAmt)}</button>`;
     }
@@ -1242,13 +1248,13 @@ function bjDealerHtml(turnP) {
     <div class="mut" style="margin:2px 0 10px">Compra até 16, para a partir do 17. Tocou, o site já paga todo mundo.</div>
     <div class="tot">${[17, 18, 19, 20, 21].map(t => `<button data-bank="${t}">${t}</button>`).join("")}<button class="gold" data-bank="bj"><small>Blackjack</small></button></div>
     <button class="red bjWide" data-bank="bust">Banca estourou</button>`;
-  return (turnP.id === myId ? `<div class="mut">Sua vez de jogar: usa os botões lá em cima.</div>`
+  return (turnP.id === myId ? ""
     : `<div>Vez de <b>${esc(turnP.name)}</b> ${online[turnP.id] ? "" : "<span class='mut'>(offline)</span>"}</div>
       <details data-keep="por" ${bjPor ? "open" : ""}><summary>Marcar por ${esc(turnP.name)}</summary>${bjHandBtns(turnP)}</details>`)
     + `<button class="ghost bjWide" data-bank="bj" style="font-size:15px">Banca abriu Blackjack</button>`;
 }
 let bjPor = false;   // "marcar por" continua aberto quando a tela se redesenha
-$("dMain").addEventListener("toggle", e => { if (e.target.dataset.keep) bjPor = e.target.open; }, true);
+$("dTools").addEventListener("toggle", e => { if (e.target.dataset.keep) bjPor = e.target.open; }, true);
 
 const bjTap = b => act({ type: b.dataset.bj, id: b.dataset.id, h: Number(b.dataset.h), total: b.dataset.t });
 $("bjActs").onclick = async e => {
@@ -1303,53 +1309,55 @@ function novaFicha(v, giro = 0) {   // ficha vista na diagonal: a face em cima e
   el.innerHTML = `<svg viewBox="0 0 44 36" aria-hidden="true"><use href="#fichaSvg"/><text y="${tam * .35}" transform="translate(22 14.5) scale(1 .62) rotate(${giro.toFixed(0)})" style="font-size:${tam}px">${txt}</text></svg>`;
   return el;
 }
-let monte = [];   // fichas que estão no pé da tela: { el, v, z: onde está, giro }
-function limpaMonte() { monte.forEach(f => f.el.remove()); monte = []; }
-function desenhaMonte(mao, frente, espera) {
-  const falta = [], livres = [...monte], fica = [];
-  // quem já está no lugar certo fica; depois aproveita as que sobraram do outro lado (elas deslizam até lá)
-  for (const [z, n] of [["fxMao", mao], ["fxFrente", frente]]) for (const v of fichasDe(n)) {
-    const i = livres.findIndex(f => f.z === z && f.v === v);
-    if (i >= 0) fica.push(livres.splice(i, 1)[0]); else falta.push([z, v]);
-  }
-  let novas = 0;
-  falta.forEach(([z, v]) => {
-    const i = livres.findIndex(f => f.v === v);
-    let f = i >= 0 ? livres.splice(i, 1)[0] : null;
-    if (!f) {
-      const giro = Math.random() * 30 - 15;
-      f = { v, el: novaFicha(v, giro), giro };
-      f.el.classList.add("nova"); f.el.style.setProperty("--espera", espera + novas++ * 35 + "ms");
-      f.el.dataset.v = v;
-      $("fxMonte").appendChild(f.el);
-    }
-    f.z = f.el.dataset.z = z; fica.push(f);
-  });
-  livres.forEach(f => f.el.remove());
-  monte = fica;
-  $("fxMonte").classList.toggle("temAposta", frente > 0);
-  arrumaMonte();
-}
 const ALTURA = 5, GROSSURA = 7;   // fichas por pilha · quanto cada uma levanta a de cima
-function arrumaMonte() {   // pilhas por valor em duas fileiras, a da frente encaixada nos vãos da de trás
-  for (const z of ["fxMao", "fxFrente"]) {
-    const a = $(z), pilhas = [];
-    VALORES.forEach(v => { const fs = monte.filter(f => f.z === z && f.v === v); for (let i = 0; i < fs.length; i += ALTURA) pilhas.push(fs.slice(i, i + ALTURA)); });
-    const n = pilhas.length, passo = n > 1 ? Math.min(27, (a.offsetWidth - 52) / (n - 1)) : 0;
-    const x0 = a.offsetLeft + a.offsetWidth / 2 - 22 - passo * (n - 1) / 2, chao = a.offsetTop + a.offsetHeight - 42;
-    pilhas.forEach((fs, i) => { const frente = i % 2;
-      fs.forEach((f, k) => {   // o giro também desalinha um tiquinho, senão parece um tubo
-        const x = x0 + i * passo + (k ? f.giro / 9 : 0), y = chao - (n === 1 ? 14 : frente ? 0 : 25) - k * GROSSURA;
-        f.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-        f.el.style.zIndex = 1 + frente * 200 + i * 10 + k;
-        f.el.classList.toggle("base", !k);
-      }); });
-  }
+function novoMonte(caixa) {   // serve pro pé da tela e pro pote; fichas: { el, v, z: onde está, giro }
+  const m = { fichas: [] };
+  m.limpa = () => { m.fichas.forEach(f => f.el.remove()); m.fichas = []; };
+  m.desenha = (zonas, espera) => {   // zonas = [[onde, valor], …]
+    const falta = [], livres = [...m.fichas], fica = [];
+    // quem já está no lugar certo fica; depois aproveita as que sobraram do outro lado (elas deslizam até lá)
+    for (const [z, n] of zonas) for (const v of fichasDe(n)) {
+      const i = livres.findIndex(f => f.z === z && f.v === v);
+      if (i >= 0) fica.push(livres.splice(i, 1)[0]); else falta.push([z, v]);
+    }
+    let novas = 0;
+    falta.forEach(([z, v]) => {
+      const i = livres.findIndex(f => f.v === v);
+      let f = i >= 0 ? livres.splice(i, 1)[0] : null;
+      if (!f) {
+        const giro = Math.random() * 30 - 15;
+        f = { v, el: novaFicha(v, giro), giro };
+        f.el.classList.add("nova"); f.el.style.setProperty("--espera", espera + novas++ * 35 + "ms");
+        f.el.dataset.v = v; $(caixa).appendChild(f.el);
+      }
+      f.z = f.el.dataset.z = z; fica.push(f);
+    });
+    livres.forEach(f => f.el.remove());
+    m.fichas = fica;
+    m.arruma();
+  };
+  m.arruma = () => {   // pilhas por valor em duas fileiras, a da frente encaixada nos vãos da de trás
+    for (const z of new Set(m.fichas.map(f => f.z))) {
+      const a = $(z), pilhas = [];
+      VALORES.forEach(v => { const fs = m.fichas.filter(f => f.z === z && f.v === v); for (let i = 0; i < fs.length; i += ALTURA) pilhas.push(fs.slice(i, i + ALTURA)); });
+      const n = pilhas.length, passo = n > 1 ? Math.min(27, (a.offsetWidth - 52) / (n - 1)) : 0;
+      const x0 = a.offsetLeft + a.offsetWidth / 2 - 22 - passo * (n - 1) / 2, chao = a.offsetTop + a.offsetHeight - (a.offsetHeight < 100 ? 38 : 42);
+      pilhas.forEach((fs, i) => { const frente = i % 2;
+        fs.forEach((f, k) => {   // o giro também desalinha um tiquinho, senão parece um tubo
+          const x = x0 + i * passo + (k ? f.giro / 9 : 0), y = chao - (n === 1 ? 14 : frente ? 0 : 25) - k * GROSSURA;
+          f.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+          f.el.style.zIndex = 1 + frente * 200 + i * 10 + k;
+          f.el.classList.toggle("base", !k);
+        }); });
+    }
+  };
+  addEventListener("resize", m.arruma);
+  return m;
 }
-addEventListener("resize", () => { if (monte.length) arrumaMonte(); });
+const montePe = novoMonte("fxMonte"), montePote = novoMonte("pote");
 function voa(de, para, n) {   // fichas voando de um canto pro outro da tela
   if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const meio = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - 22, Math.max(-36, r.top + r.height / 2 - 18)]; };
+  const meio = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - 22, Math.min(innerHeight, Math.max(-36, r.top + r.height / 2 - 18))]; };
   const [x0, y0] = meio(de), [x1, y1] = meio(para);
   fichasDe(n).slice(0, 10).forEach((v, i) => {
     const el = novaFicha(v); el.classList.add("voa");
@@ -1360,6 +1368,21 @@ function voa(de, para, n) {   // fichas voando de um canto pro outro da tela
       { duration: 620, delay: i * 50, easing: "ease-in-out", fill: "both" }).onfinish = () => el.remove();
   });
 }
+let poteAntes = null;
+function renderPote(pot) {   // o pote em fichas; as dos outros saem da linha de cada um na lista (as minhas saem do pé da tela)
+  const antes = poteAntes, key = [pot, S.cfg.start, S.cfg.bb].join();
+  poteAntes = { pot, key, fase: S.phase, gente: Object.fromEntries(S.seats.map(p => [p.id, { livre: livre(p), frente: naFrente(p) }])) };
+  if (!antes) montePote.limpa();
+  if (!antes || antes.key !== key) montePote.desenha([["poteZona", pot]], antes && pot > antes.pot ? 480 : 0);
+  if (!antes) return;
+  const fim = S.phase === "idle" && antes.fase !== "idle";
+  S.seats.forEach((p, i) => {
+    const o = antes.gente[p.id], linha = $("seats").querySelectorAll(".seat[data-p]")[i];
+    if (p.id === myId || !o || !linha) return;
+    if (fim && livre(p) > o.livre) voa($("pote"), linha, livre(p) - o.livre);
+    else if (!fim && pot > antes.pot && naFrente(p) > o.frente) voa(linha, $("pote"), naFrente(p) - o.frente);
+  });
+}
 let fxTela = null;   // o que o rodapé está mostrando agora
 function renderFichas(me, montando) {   // montando = aposta que estou escolhendo e ainda não confirmei
   $("fichas").hidden = !me; document.body.classList.toggle("temFichas", !!me);
@@ -1368,15 +1391,16 @@ function renderFichas(me, montando) {   // montando = aposta que estou escolhend
   const antes = fxTela, key = [mao, frente, vaiFicar, S.cfg.start, S.cfg.bb].join();
   fxTela = { mao, frente, previa, vaiFicar, fase: S.phase, key };
   $("fxMaoLbl").innerHTML = `${previa ? "Sobram" : "Suas fichas"} <b class="num">${fmt(mao + frente - vaiFicar)}</b>`;
-  $("fxFrenteLbl").innerHTML = previa ? `Vai pôr <b class="num">${fmt(isBJ(S) ? vaiFicar : vaiFicar - frente)}</b>` : frente ? `Na mesa <b class="num">${fmt(frente)}</b>` : "";
+  $("fxFrenteLbl").innerHTML = previa ? `Vai pôr <b class="num">${fmt(isBJ(S) ? vaiFicar : vaiFicar - frente)}</b>` : frente ? `Você já pôs <b class="num">${fmt(frente)}</b>` : "";
   $("fxMonte").classList.toggle("previa", previa);
   const fim = !!antes && S.phase === "idle" && antes.fase !== "idle", dMao = antes ? mao - antes.mao : 0, dFrente = antes ? frente - antes.frente : 0;
   const parado = !antes || !fim && (previa || antes.previa);   // a aposta escolhida já estava separada na tela
   const doPote = !parado && dMao > 0 && (fim || dFrente >= 0);
-  if (!antes) limpaMonte();
-  if (!antes || antes.key !== key) desenhaMonte(mao + frente - vaiFicar, vaiFicar, doPote ? 480 : 0);
+  if (!antes) montePe.limpa();
+  $("fxMonte").classList.toggle("temAposta", vaiFicar > 0);
+  if (!antes || antes.key !== key) montePe.desenha([["fxMao", mao + frente - vaiFicar], ["fxFrente", vaiFicar]], doPote ? 480 : 0);
   if (parado) return;
-  const M = $("fxMao"), F = $("fxFrente"), P = $("potVal");
+  const M = $("fxMao"), F = $("fxFrente"), P = $("pote");
   if (doPote) voa(P, M, dMao);                              // ganhou, ou o dealer deu fichas
   else if (dFrente > 0 || dFrente < 0 && dMao > 0) return;  // apostou ou a aposta voltou: as próprias fichas deslizam no monte
   else if (dFrente < 0) voa(F, P, -dFrente);                // rodada fechou: vai pro pote
@@ -1393,10 +1417,12 @@ function render() {
 
   // topo
   $("potVal").textContent = fmt(pot);
+  $("potLbl").textContent = isBJ(S) ? "Apostas" : "Pote";
+  $("potBox").classList.toggle("vazio", !pot);
   const turnP = seatOf(S.toAct);
   const nb = blindsFor(S.cfg, S.hand + 1);
   $("potSub").textContent = S.phase === "idle" ? `Próxima mão: blinds ${fmt(nb.sb)}/${fmt(nb.bb)}` + (blindsUp(S.cfg, S.hand + 1) ? " ⬆️ subiu!" : "")
-    : turnP ? `Vez de ${turnP.name}` + (S.currentBet ? ` · aposta atual ${fmt(S.currentBet)}` : "")
+    : turnP ? `Vez de ${turnP.name}`
     : S.phase === "showdown" ? "Dealer escolhendo o vencedor" : "Esperando o dealer";
 
   // onde a mão está
@@ -1424,11 +1450,7 @@ function render() {
   $("me").classList.toggle("myturn", myTurn);
   $("bSit").hidden = !!me;
   $("bjActs").hidden = !bj;
-  if (me) {
-    $("meName").textContent = me.name;
-    $("meStack").textContent = fmt(livre(me));
-    $("meStack").classList.toggle("zero", livre(me) === 0);
-  }
+  $("me").classList.toggle("recado", !bj && !myTurn);
   if (bj) { $("acts").hidden = true; renderBJ(me, isHost, turnP); }
   else if (me) {
     const toCall = Math.min(S.currentBet - me.bet, me.stack);
@@ -1438,13 +1460,13 @@ function render() {
       : bbOption ? `Você já pagou o big blind (<b>${fmt(me.bet)}</b>) e ninguém aumentou: pode dar check ou aumentar`
       : "Ninguém apostou ainda: pode dar check ou apostar");
     else if (me.gone) st = "Você saiu da mesa";
-    else if (S.phase === "idle") st = me.stack === 0 ? "Sem fichas — pede rebuy pro dealer" : "Esperando o dealer começar a mão";
+    else if (S.phase === "idle") st = me.stack === 0 ? "Sem fichas — pede rebuy pro dealer" : isHost ? "" : "Esperando o dealer começar a mão";
     else if (!me.inHand) st = "Você entra na próxima mão";
     else if (me.folded) st = "Você largou essa mão";
     else if (me.allIn) st = `Você está <b>all-in</b> com ${fmt(me.total)} no pote`;
     else if (S.phase === "showdown") st = "Showdown — mostrem as cartas!";
-    else if (turnP) st = `Vez de <b>${esc(turnP.name)}</b>` + (me.bet ? ` · você já pôs ${fmt(me.bet)} nessa rodada` : "");
-    else st = S.phase === "river" ? "Apostas fechadas — indo pro showdown" : "Apostas fechadas — virando a próxima carta";
+    else st = "";   // de quem é a vez e a virada da carta já aparecem lá em cima
+    $("me").hidden = !st;
     $("meStatus").innerHTML = st;
 
     $("acts").hidden = !myTurn;
@@ -1477,7 +1499,7 @@ function render() {
   renderFichas(me, montando);
 
   // dealer
-  $("dealer").hidden = !isHost;
+  $("dealerTools").hidden = !isHost; if (!isHost) $("dealer").hidden = true;
   if (isHost) renderDealer(turnP);
 
   // mesa
@@ -1495,7 +1517,7 @@ function render() {
       : bj && S.phase === "idle" && p.bet ? "Apostou" : p.gone ? "Saiu" : p.folded ? "Largou" : p.allIn ? "ALL-IN" : p.last
       || (S.phase !== "idle" && !p.inHand ? "Próxima mão" : p.stack === 0 ? "Sem fichas" : "");
     const cls = [p.id === S.toAct && "turn", (p.folded || p.gone) && "folded", (S.phase !== "idle" && !p.inHand) && "away"].filter(Boolean).join(" ");
-    return `<div class="seat ${cls}">
+    return `<div class="seat ${cls}" data-p>
       <div class="av">${esc(p.name[0].toUpperCase())}<span class="dot ${online[p.id] ? "on" : ""}"></span></div>
       <div class="grow"><div class="nm">${esc(p.name)}${p.id === myId ? " (você)" : ""}${tags}</div>
         <div class="st">${p.id === S.toAct ? "⏳ pensando…" : esc(status)}</div></div>
@@ -1503,6 +1525,7 @@ function render() {
       <div class="stack num ${livre(p) === 0 ? "zero" : ""}">${fmt(livre(p))}</div>
     </div>`;
   }).join("") : `<div class="empty">Ninguém ainda. Mostra o <b>QR Code</b> pra galera entrar.</div>`);
+  renderPote(pot);
 
   $("log").innerHTML = S.log.slice(0, 30).map(l => `<div><span>${esc(l.t)}</span>${esc(l.m)}</div>`).join("");
 }
@@ -1521,13 +1544,12 @@ function renderRaiser() {
 }
 
 function renderDealer(turnP) {
-  const el = $("dMain");
-  let h = "";
+  let h = "", tools = "";
   const bj = isBJ(S);
   $("dTitle").textContent = bj ? "🎩 Você é a banca" : "🎩 Você é o dealer";
   $("dSum").textContent = bj ? "Aposta mínima, fichas e jogadores" : "Blinds, fichas e jogadores";
   $("sSbBox").hidden = bj; $("sBbLbl").textContent = bj ? "Aposta mínima" : "Big"; $("bCfg").textContent = bj ? "Salvar" : "Salvar blinds";
-  if (bj) h = bjDealerHtml(turnP);
+  if (bj) { if (S.phase === "bjplay") tools = bjDealerHtml(turnP); else h = bjDealerHtml(turnP); }
   else if (S.phase === "idle") {
     const n = S.seats.filter(p => !p.gone && p.stack > 0).length;
     h = `<button class="gold" data-d="start" style="width:100%;font-size:18px" ${n < 2 ? "disabled" : ""}>Começar mão #${S.hand + 1}</button>
@@ -1544,21 +1566,17 @@ function renderDealer(turnP) {
     }).join("") + (ps.some(pt => pt.el.length > 1) ? `<button class="board ${boardOn ? "on" : ""}" data-d="board" aria-pressed="${boardOn}">🤝 A mesa ganhou
         <small>As 5 cartas da mesa são a melhor mão de todos: quem sobrou divide</small></button>` : "")
       + `<button class="gold" data-d="payout" style="width:100%;font-size:17px">Pagar e terminar a mão</button>`;
-  } else if (S.closed) {
-    h = S.hold ? `<div class="mut">Virada pausada. Usa o botão lá em cima quando quiser virar.</div>`
-      : `<div class="mut">Todo mundo agiu no ${STREET_NAME[S.phase]}. Vira sozinho em ${AUTO_S}s — dá pra cancelar lá em cima.</div>`;
-  } else if (turnP && turnP.id === myId) {
-    h = `<div class="mut">Sua vez de apostar — usa os botões lá em cima.</div>`;
-  } else if (turnP) {
-    h = `<div style="margin-bottom:8px">Esperando <b>${esc(turnP.name)}</b> ${online[turnP.id] ? "" : "<span class='mut'>(offline)</span>"}</div>
-      <div class="mut" style="margin-bottom:6px">Celular dele morreu? Age por ele:</div>
-      <div class="grid2"><button class="ghost" data-d="fold">Largar por ele</button>
-      <button class="ghost" data-d="${S.currentBet > turnP.bet ? "call" : "check"}">${S.currentBet > turnP.bet ? "Pagar" : "Check"} por ele</button></div>`;
+  } else if (turnP && turnP.id !== myId) {
+    const nm = esc(turnP.name), paga = S.currentBet > turnP.bet;
+    tools = `<div class="mut" style="margin-bottom:6px">Celular de ${nm} falhou${online[turnP.id] ? "" : " (está offline)"}? Joga no lugar:</div>
+      <div class="grid2"><button class="ghost" data-d="fold">Largar por ${nm}</button>
+      <button class="ghost" data-d="${paga ? "call" : "check"}">${paga ? "Pagar" : "Check"} por ${nm}</button></div>`;
   }
-  el.innerHTML = h;
+  $("dealer").hidden = !h;
+  $("dMain").innerHTML = h; $("dTools").innerHTML = tools;
   $("bUndo").disabled = !S.undo.length;
   $("bEnd").hidden = bj || S.phase === "idle" || S.phase === "showdown";
-  if (document.activeElement?.closest?.("#dealer details") == null) {
+  if (document.activeElement?.closest?.("#dealerTools details:not([data-keep])") == null) {
     $("sSb").value = S.cfg.sb; $("sBb").value = S.cfg.bb; $("sStart").value = S.cfg.start;
   }
   const idle = S.phase === "idle";
@@ -1591,11 +1609,11 @@ $("raiseVal").onclick = async () => {
 $("bRaiseOk").onclick = async () => {
   const me = seatOf(myId);
   if (raiseAmt >= me.bet + me.stack && !(await ask(`All-in de ${fmt(me.stack)}?`))) return;
-  if (await act({ type: "raise", to: raiseAmt })) { raiseOpen = false; raiseAmt = 0; render(); }
+  if (await act({ type: "raise", to: raiseAmt })) { raiseOpen = false; raiseAmt = 0; render(); scrollTo({ top: 0, behavior: "smooth" }); }
 };
 
 // ---------- dealer ----------
-$("dMain").onclick = e => {
+$("dMain").onclick = $("dTools").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.pot !== undefined) {
     const i = b.dataset.pot, id = b.dataset.id, cur = picks[i] || [];
@@ -1696,7 +1714,7 @@ function dealAnim(phase) {
     `<div class="c" style="--d:${(i * .12).toFixed(2)}s"><i class="back"></i><i class="front"><span>♠<b>♥</b><br><b>♦</b>♣</span></i></div>`).join("")}</div>`, 1900);
 }
 function allinAnim(name, amount) {
-  const chips = Array.from({ length: 18 }, (_, i) => `<i class="chip" style="left:${Math.random() * 94}vw;--d:${(Math.random() * .6).toFixed(2)}s;--t:${(1.1 + Math.random() * .8).toFixed(2)}s;background:${["#e5484d", "#f2c14e", "#5aa9f5", "#16181d"][i % 4]}"></i>`).join("");
+  const chips = Array.from({ length: 18 }, (_, i) => `<div class="chip" style="left:${Math.random() * 88}vw;--d:${(Math.random() * .6).toFixed(2)}s;--t:${(1.1 + Math.random() * .8).toFixed(2)}s">${novaFicha([5, 10, 25, 100][i % 4]).outerHTML}</div>`).join("");
   fx("allin", `${chips}<div class="t">ALL-IN!</div><div class="sub">${esc(name)} empurrou ${fmt(amount)} fichas</div>`, 2300);
   if (navigator.vibrate) try { navigator.vibrate([120, 60, 200]); } catch {}
 }
@@ -1720,22 +1738,25 @@ function unlockAudio() {
 }
 // celular só libera som depois do primeiro toque na tela
 ["pointerdown", "touchstart", "keydown"].forEach(ev => addEventListener(ev, unlockAudio, { passive: true }));
-function knock() {
-  if (!audio || audio.state !== "running") return;
-  const t0 = audio.currentTime + .02;
-  [0, .17].forEach(dt => {
-    const t = t0 + dt;
-    // corpo grave da batida na mesa
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = "sine"; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + .09);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.9, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .16);
-    // estalo da madeira
-    const len = Math.floor(audio.sampleRate * .03), buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    const n = audio.createBufferSource(), bp = audio.createBiquadFilter(), ng = audio.createGain();
-    n.buffer = buf; bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 1.2; ng.gain.value = .5;
-    n.connect(bp).connect(ng).connect(audio.destination); n.start(t);
+function knock(ctx = audio) {   // nó do dedo na madeira: tudo acima de 300 Hz, porque caixinha de celular não toca grave (era o que abafava)
+  if (!ctx || (ctx === audio && ctx.state !== "running")) return;
+  const sai = ctx.createDynamicsCompressor(), vol = ctx.createGain();   // o compressor deixa alto sem estourar
+  sai.threshold.value = -14; sai.ratio.value = 8; sai.attack.value = .001; sai.release.value = .06; vol.gain.value = .74;
+  sai.connect(vol).connect(ctx.destination);
+  [[0, 1, 1], [.16, 1.08, .9]].forEach(([dt, tom, forca]) => {   // toc, toc: o segundo um tiquinho mais agudo
+    const t = ctx.currentTime + .02 + dt;
+    [[430, .8, .07], [1020, .6, .045], [1850, .35, .025]].forEach(([hz, g0, dura]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(hz * tom * 1.15, t); o.frequency.exponentialRampToValueAtTime(hz * tom, t + .012);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(g0 * forca, t + .0015); g.gain.exponentialRampToValueAtTime(.0001, t + dura);
+      o.connect(g).connect(sai); o.start(t); o.stop(t + dura + .01);
+    });
+    // estalo seco do contato
+    const len = Math.floor(ctx.sampleRate * .012), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    n.buffer = buf; bp.type = "bandpass"; bp.frequency.value = 2600; bp.Q.value = .8; ng.gain.value = 1.1 * forca;
+    n.connect(bp).connect(ng).connect(sai); n.start(t);
   });
 }
 
