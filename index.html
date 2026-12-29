@@ -75,8 +75,11 @@
   .bjAmt { display: table; margin: 2px auto 10px; padding: 0 10px; background: none; border-radius: 0; border-bottom: 2px dashed rgba(242,193,78,.35);
     font-family: var(--display); font-size: 40px; line-height: 1.2; color: var(--gold); }
   .chips { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
-  .chips button { padding: 0; border-radius: 50%; background: none; }
+  .chips button { padding: 0; border-radius: 50%; background: none; touch-action: manipulation; }
   .chips .ficha { width: 62px; height: 51px; }
+  .dica { font-size: 12px; color: var(--mut); text-align: center; }
+  #raiseBox .chips { margin-bottom: 4px; }
+  #bjActs .dica { margin: -4px 0 10px; }
   .tot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tot button { padding: 15px 4px; font-family: var(--display); font-size: 21px; background: #1b5e45; }
   .tot button small { font-size: 13px; font-weight: 700; }
@@ -195,11 +198,7 @@
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%;
     background: #fff; border: 4px solid var(--gold); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
   input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 4px solid var(--gold); }
-  .sbtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 2px; }
-  .stepper input { width: 100%; }
-  .stepper button { padding: 13px 0; font-size: 18px; font-family: var(--display); border-radius: 12px;
-    background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.55); color: #8ff0bb; }
-  .stepper button[data-s^="-"] { background: rgba(229,72,77,.14); border-color: rgba(229,72,77,.55); color: #ff9a9d; }
+  #raiseRange { width: 100%; }
 
   /* botões de ação grandes */
   #acts .big { padding: 19px 8px; font-size: 20px; border-radius: 14px; }
@@ -430,7 +429,9 @@ const FIREBASE_CONFIG = {
       <div id="raiseBox" hidden>
         <div class="mut" id="raiseLbl" style="text-align:center">Aumentar para</div>
         <div id="raiseVal" class="num" title="Toque para digitar">0</div>
-        <div class="stepper"><div class="sbtns"><button data-s="-5">−5</button><button data-s="-1">−1</button><button data-s="1">+1</button><button data-s="5">+5</button></div><input type="range" id="raiseRange" step="1"></div>
+        <div class="chips" id="raiseChips"></div>
+        <div class="dica">Pra tirar, toque nas que já separou</div>
+        <input type="range" id="raiseRange" step="1" aria-label="Valor da aposta">
         <button class="gold" id="bRaiseOk" style="width:100%">Confirmar</button>
 
       </div>
@@ -1201,7 +1202,20 @@ async function createRoom(c, label) {
 let bjAmt = null, bjEdit = false;   // aposta que estou montando · reabri pra mudar
 const FICHAS = [[1, "#cfc8b4"], [5, "#c8323a"], [10, "#2f6fb5"], [25, "#1f8a5a"], [100, "#16181d"], [500, "#7b3fb0"], [1000, "#d9892b"],
   [5000, "#b0476f"], [25000, "#2a9d9d"], [100000, "#8a6a3b"], [500000, "#5a5f6b"]];
-const CHIPS = FICHAS.slice(1, 5);   // as que dá pra tocar na hora de apostar no blackjack
+// as 4 fichas de tocar na hora de apostar (poker e blackjack): acompanham o tamanho das fichas iniciais da mesa
+function chipsHtml(amt, max) {
+  const vs = FICHAS.map(f => f[0]).slice(S.cfg.bb < 5 ? 0 : 1), n = S.cfg.bb < 5 ? 0 : vs.filter(v => v <= S.cfg.start / 2).length;
+  return vs.slice(Math.max(0, n - 4)).slice(0, 4).map(v => `<button data-b="add" data-v="${v}" aria-label="Somar ${v}" ${amt + v > max ? "disabled" : ""}>${novaFicha(v).outerHTML}</button>`).join("");
+}
+// toquei numa ficha da aposta que estou montando: ela volta pra mim (falso = não estou montando, ou já está no mínimo)
+function tiraFicha(v) {
+  if (!fxTela || !fxTela.previa) return false;
+  const bj = isBJ(S), r = $("raiseRange"), antes = bj ? bjAmt : raiseAmt;
+  const novo = Math.max(bj ? Math.min(S.cfg.bb, seatOf(myId).stack) : Number(r.min), antes - v);
+  if (novo === antes) return false;
+  if (bj) bjAmt = novo; else raiseAmt = novo;
+  render(); return true;
+}
 const BJ_TOTALS = [16, 17, 18, 19, 20, 21];
 
 // botões da mão aberta de alguém (eu mesmo, ou a banca marcando por quem ficou sem celular)
@@ -1233,7 +1247,8 @@ function renderBJ(me, isHost, turnP) {
       if (bjAmt === null) bjAmt = me.bet || me.lastBet || min;
       bjAmt = Math.max(Math.min(min, me.stack), Math.min(me.stack, bjAmt));
       h = `<button class="bjAmt num" data-b="type" aria-label="Digitar o valor da aposta">${fmt(bjAmt)}</button>
-        <div class="chips">${CHIPS.map(([v]) => `<button data-b="add" data-v="${v}" aria-label="Somar ${v}">${novaFicha(v).outerHTML}</button>`).join("")}</div>
+        <div class="chips">${chipsHtml(bjAmt, me.stack)}</div>
+        <div class="dica">Pra tirar, toque nas que já separou</div>
         <div class="grid2"><button class="ghost" data-b="min">Mínimo</button><button class="ghost" data-b="max">Tudo</button></div>
         <button class="gold bjWide" data-b="ok">Apostar ${fmt(bjAmt)}</button>`;
     }
@@ -1379,6 +1394,7 @@ function flip(el, espera = 0) {
   const el = e.target.closest(".ficha, #fxPlaca"); if (!el) return;
   if (navigator.vibrate) navigator.vibrate(10);
   const f = m.fichas.find(x => x.el === el); if (!f) return flip(el);
+  if (f.z === "fxFrente" && tiraFicha(f.v)) return;
   f.pilha.slice(f.pilha.indexOf(f)).reverse().forEach((x, i) => flip(x.el, i * 55));   // a do topo sai primeiro
 }));
 function voa(de, para, n) {   // fichas voando de um canto pro outro da tela
@@ -1518,8 +1534,8 @@ function render() {
         raiseAmt = Math.max(min, Math.min(max, raiseAmt || min));
         const r = $("raiseRange"); r.min = min; r.max = max; r.value = raiseAmt;
         r.style.setProperty("--p", (max > min ? (raiseAmt - min) / (max - min) * 100 : 100) + "%");
-        const [sm, bg] = me.stack > 100 ? [5, 10] : [1, 5];
-        [-bg, -sm, sm, bg].forEach((d, k) => { const b = document.querySelectorAll(".sbtns button")[k]; b.dataset.s = d; b.textContent = (d < 0 ? "−" : "+") + Math.abs(d); });
+        const chips = chipsHtml(raiseAmt, max);
+        if ($("raiseChips")._h !== chips) $("raiseChips").innerHTML = $("raiseChips")._h = chips;
         $("raiseVal").textContent = fmt(raiseAmt);
         $("raiseLbl").textContent = S.currentBet ? "Aumentar para (total na rodada)" : "Apostar";
         if (S.currentBet === 0) $("raiseLbl").textContent = `Apostar (mínimo ${fmt(Math.min(max, blindsFor(S.cfg, S.hand).bb))}, o big blind)`;
@@ -1636,7 +1652,7 @@ $("raiseRange").oninput = e => {
   raiseAmt = v >= max ? max : v <= min ? min : Math.min(max, Math.max(min, Math.round(v / 5) * 5));
   render();
 };
-document.querySelector(".stepper").onclick = e => { const d = Number(e.target.dataset.s); if (!d) return; const r = $("raiseRange"); raiseAmt = Number(r.value) + d; render(); };
+$("raiseChips").onclick = e => { const b = e.target.closest("button"); if (!b) return; raiseAmt += Number(b.dataset.v); render(); };
 $("raiseVal").onclick = async () => {
   const v = parseInt(await ask("Valor total da sua aposta nessa rodada:", { input: true, value: raiseAmt }), 10);
   if (Number.isFinite(v)) { raiseAmt = v; render(); }
